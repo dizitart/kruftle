@@ -273,7 +273,11 @@ function Move-WithRetry($from, $to) {
 }
 
 try {
-  Expand-Archive -LiteralPath $Archive -DestinationPath $staging -Force
+  # Not Expand-Archive: some Archive module versions call a 3-argument
+  # ExtractToDirectory that Windows PowerShell's .NET Framework lacks.
+  # $staging was just removed, so nothing needs overwriting.
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($Archive, $staging)
   Note "unpacked to $staging"
 
   # Inno Setup writes its uninstaller into the install directory, and it is not
