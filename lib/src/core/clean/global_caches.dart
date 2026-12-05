@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -28,6 +29,8 @@ class GlobalCache {
     this.command,
     this.tool,
     this.windowsPaths = const [],
+    this.macOSOnly = false,
+    this.probe,
   });
 
   final StackId id;
@@ -52,6 +55,20 @@ class GlobalCache {
 
   final String? tool;
 
+  /// Offered on macOS only.
+  final bool macOSOnly;
+
+  /// Asks the toolchain which folders this cache covers right now, for a cache
+  /// whose folders can't be named ahead of time.
+  ///
+  /// A probed cache is cleaned by its [command] and nothing else. It has no
+  /// [relativePaths], so [checkGlobalCacheTarget] never permits a delete of
+  /// any folder the probe returned: those paths exist only to be sized.
+  final CacheProbe? probe;
+
+  /// Whether this cache may only ever be emptied by its own command.
+  bool get commandOnly => probe != null;
+
   /// Absolute paths that exist on this machine.
   List<String> resolve({String? home, bool? windows}) {
     final isWindows = windows ?? Platform.isWindows;
@@ -72,6 +89,13 @@ class GlobalCache {
     ];
   }
 }
+
+/// Finds the folders a probed [GlobalCache] covers. Returns absolute paths
+/// that exist; an empty list means there is nothing to offer.
+typedef CacheProbe = Future<List<String>> Function(
+  ProcessRunner runner,
+  String home,
+);
 
 /// Every global cache Kruftle knows how to empty.
 ///
@@ -142,7 +166,80 @@ const List<GlobalCache> kGlobalCaches = [
         'build, at the cost of a slow first one.',
     relativePaths: ['Library/Developer/Xcode/DerivedData'],
   ),
+  GlobalCache(
+    id: StackId.xcode,
+    displayName: 'Xcode simulators (unavailable)',
+    description:
+        'Simulators for iOS versions no longer installed in Xcode. '
+        "They can't be booted any more. Deleted with Apple's own "
+        'simctl command.',
+    // No relativePaths on purpose: the Devices folder also holds simulators
+    // that still work. The probe names just the dead ones, for sizing only.
+    relativePaths: [],
+    command: CleanCommand('xcrun', ['simctl', 'delete', 'unavailable']),
+    tool: 'xcrun',
+    macOSOnly: true,
+    probe: unavailableSimulatorPaths,
+  ),
 ];
+
+/// Where CoreSimulator keeps one folder per simulator, named by its UDID.
+const String kSimulatorDevicesPath = 'Library/Developer/CoreSimulator/Devices';
+
+/// The simulator UDIDs in the output of
+/// `xcrun simctl list devices unavailable -j`.
+///
+/// Anything that is not a well-formed UDID is dropped, so a strange line in
+/// the output can never become a path outside the Devices folder.
+List<String> parseUnavailableSimulatorUdids(String json) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(json);
+  } on FormatException {
+    return const [];
+  }
+  if (decoded is! Map || decoded['devices'] is! Map) return const [];
+
+  final udid = RegExp(r'^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$');
+  return [
+    for (final devices in (decoded['devices'] as Map).values)
+      if (devices is List)
+        for (final device in devices)
+          if (device is Map &&
+              device['isAvailable'] != true &&
+              device['udid'] is String &&
+              udid.hasMatch(device['udid'] as String))
+            device['udid'] as String,
+  ];
+}
+
+/// The folders of the simulators `simctl` itself calls unavailable, so the
+/// size shown is what `simctl delete unavailable` will actually free.
+Future<List<String>> unavailableSimulatorPaths(
+  ProcessRunner runner,
+  String home,
+) async {
+  final result = await runner.run(
+    const CleanCommand('xcrun', [
+      'simctl',
+      'list',
+      'devices',
+      'unavailable',
+      '-j',
+    ]),
+    workingDirectory: Directory.systemTemp.path,
+    timeout: const Duration(seconds: 30),
+  );
+  if (!result.succeeded) return const [];
+
+  final devices = p.joinAll([home, ...kSimulatorDevicesPath.split('/')]);
+  return [
+    for (final udid in parseUnavailableSimulatorUdids(result.stdout))
+      if (Directory(p.join(devices, udid)).existsSync() &&
+          !Link(p.join(devices, udid)).existsSync())
+        p.join(devices, udid),
+  ];
+}
 
 /// One global cache as it exists on this machine right now.
 class GlobalCacheTarget {
@@ -256,18 +353,40 @@ class GlobalCacheCleaner {
 
   /// Which caches exist here, and whether their tool is installed. Sizes are
   /// measured separately, because they are slow.
-  Future<List<GlobalCacheTarget>> survey({String? home, bool? windows}) async {
+  Future<List<GlobalCacheTarget>> survey({
+    String? home,
+    bool? windows,
+    bool? macOS,
+  }) async {
+    final isMacOS = macOS ?? Platform.isMacOS;
+    final base =
+        home ??
+        Platform.environment['HOME'] ??
+        Platform.environment['USERPROFILE'];
+
     final targets = <GlobalCacheTarget>[];
     for (final cache in registry) {
-      final paths = cache.resolve(home: home, windows: windows);
+      if (cache.macOSOnly && !isMacOS) continue;
+
+      final toolAvailable =
+          cache.tool == null ||
+          await _toolchain.status(cache.tool) == ToolStatus.available;
+
+      final List<String> paths;
+      if (cache.probe != null) {
+        // Without its tool a probed cache can neither be found nor cleaned.
+        if (!toolAvailable || base == null) continue;
+        paths = await cache.probe!(_runner, base);
+      } else {
+        paths = cache.resolve(home: home, windows: windows);
+      }
       if (paths.isEmpty) continue;
+
       targets.add(
         GlobalCacheTarget(
           cache: cache,
           paths: paths,
-          toolAvailable:
-              cache.tool == null ||
-              await _toolchain.status(cache.tool) == ToolStatus.available,
+          toolAvailable: toolAvailable,
         ),
       );
     }
@@ -321,6 +440,21 @@ class GlobalCacheCleaner {
                 : StepStatus.failed,
             bytesFreed: _freed(beforeBytes, after),
             message: result.succeeded ? null : result.stderr.trim(),
+          ),
+        );
+        continue;
+      }
+
+      // A command-only cache whose tool has gone missing is refused, never
+      // deleted by hand. The allow-list below would refuse it too; this says
+      // so plainly instead of relying on that.
+      if (target.cache.commandOnly) {
+        outcomes.add(
+          GlobalCacheOutcome(
+            cache: target.cache,
+            status: StepStatus.refused,
+            bytesFreed: 0,
+            message: '${target.cache.tool} is not available.',
           ),
         );
         continue;

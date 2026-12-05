@@ -47,6 +47,7 @@ command.
 - `dotnet clean` for .NET projects
 - `swift package clean` for Swift packages
 - `mix clean` for Elixir projects
+- Unavailable Xcode simulators (runs `xcrun simctl delete unavailable`)
 
 and so on, for 50 toolchains in total.
 

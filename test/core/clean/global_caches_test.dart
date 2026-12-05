@@ -234,6 +234,215 @@ void main() {
     });
   });
 
+  group('Xcode simulators (unavailable)', () {
+    const dead1 = '11111111-2222-3333-4444-555555555555';
+    const dead2 = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
+    const alive = '99999999-8888-7777-6666-555555555555';
+    const listCommand = CleanCommand('xcrun', [
+      'simctl',
+      'list',
+      'devices',
+      'unavailable',
+      '-j',
+    ]);
+
+    String simctlJson(List<String> udids) =>
+        '''
+{
+  "devices" : {
+    "com.apple.CoreSimulator.SimRuntime.iOS-16-4" : [
+${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
+            '"name" : "iPhone 14", "state" : "Shutdown"}').join(',\n')}
+    ],
+    "com.apple.CoreSimulator.SimRuntime.iOS-18-2" : []
+  }
+}
+''';
+
+    void seedDevice(String udid, int bytes) {
+      final dir = Directory(
+        p.joinAll([home.path, ...kSimulatorDevicesPath.split('/'), udid]),
+      )..createSync(recursive: true);
+      File(p.join(dir.path, 'device.plist'))
+          .writeAsBytesSync(List.filled(bytes, 0));
+    }
+
+    // xcrun only has to be findable on PATH for the probe to count it.
+    ToolchainProbe withXcrun() {
+      final bin = Directory(p.join(home.path, 'bin'))..createSync();
+      File(p.join(bin.path, 'xcrun')).createSync();
+      return ToolchainProbe(environment: {'PATH': bin.path}, windows: false);
+    }
+
+    GlobalCacheCleaner cleanerWith(
+      _RecordingRunner runner, {
+      ToolchainProbe? toolchain,
+    }) => GlobalCacheCleaner(
+      runner: runner,
+      toolchain: toolchain ?? withXcrun(),
+      sizer: Sizer(mode: SizeMode.apparent),
+      registry: [cacheNamed('Xcode simulators (unavailable)')],
+    );
+
+    test('is listed when simctl reports unavailable devices', () async {
+      seedDevice(dead1, 100);
+      final runner = _RecordingRunner(
+        stdoutFor: {
+          listCommand: simctlJson([dead1]),
+        },
+      );
+
+      final targets = await cleanerWith(runner)
+          .survey(home: home.path, windows: false, macOS: true);
+
+      expect(targets.map((t) => t.cache.displayName), [
+        'Xcode simulators (unavailable)',
+      ]);
+      expect(targets.single.toolAvailable, isTrue);
+      expect(runner.commands, [listCommand]);
+    });
+
+    test('is hidden when simctl reports no unavailable devices', () async {
+      seedDevice(alive, 100);
+      final runner = _RecordingRunner(
+        stdoutFor: {listCommand: simctlJson(const [])},
+      );
+
+      final targets = await cleanerWith(runner)
+          .survey(home: home.path, windows: false, macOS: true);
+
+      expect(targets, isEmpty);
+    });
+
+    test('is hidden when not on macOS, and simctl is never asked', () async {
+      seedDevice(dead1, 100);
+      final runner = _RecordingRunner(
+        stdoutFor: {
+          listCommand: simctlJson([dead1]),
+        },
+      );
+
+      final targets = await cleanerWith(runner)
+          .survey(home: home.path, windows: false, macOS: false);
+
+      expect(targets, isEmpty);
+      expect(runner.commands, isEmpty);
+    });
+
+    test('is hidden when xcrun is not on PATH', () async {
+      seedDevice(dead1, 100);
+      final runner = _RecordingRunner(
+        stdoutFor: {
+          listCommand: simctlJson([dead1]),
+        },
+      );
+
+      final targets = await cleanerWith(
+        runner,
+        toolchain: ToolchainProbe(environment: const {}, windows: false),
+      ).survey(home: home.path, windows: false, macOS: true);
+
+      expect(targets, isEmpty);
+      expect(runner.commands, isEmpty);
+    });
+
+    test('size sums only the unavailable simulators', () async {
+      seedDevice(dead1, 300);
+      seedDevice(dead2, 700);
+      seedDevice(alive, 5000);
+      final runner = _RecordingRunner(
+        stdoutFor: {
+          listCommand: simctlJson([dead1, dead2]),
+        },
+      );
+      final cleaner = cleanerWith(runner);
+
+      final measured = await cleaner.measure(
+        await cleaner.survey(home: home.path, windows: false, macOS: true),
+      );
+
+      expect(measured.single.paths.map(p.basename), [dead1, dead2]);
+      expect(measured.single.sizeBytes, 1000);
+    });
+
+    test('cleans with exactly xcrun simctl delete unavailable, and deletes '
+        'nothing itself', () async {
+      seedDevice(dead1, 300);
+      final runner = _RecordingRunner(
+        stdoutFor: {
+          listCommand: simctlJson([dead1]),
+        },
+      );
+      final cleaner = cleanerWith(runner);
+      final targets = await cleaner.survey(
+        home: home.path,
+        windows: false,
+        macOS: true,
+      );
+      runner.commands.clear();
+
+      await cleaner.clean(targets, home: home.path, windows: false);
+
+      expect(runner.commands, [
+        const CleanCommand('xcrun', ['simctl', 'delete', 'unavailable']),
+      ]);
+      expect(
+        Directory(
+          p.joinAll([home.path, ...kSimulatorDevicesPath.split('/'), dead1]),
+        ).existsSync(),
+        isTrue,
+        reason: 'only simctl removes simulators; the fake runner did nothing',
+      );
+    });
+
+    test('is refused, never deleted by hand, when xcrun is missing', () async {
+      seedDevice(dead1, 300);
+      final runner = _RecordingRunner();
+      final cleaner = cleanerWith(runner);
+      final path = p.joinAll([
+        home.path,
+        ...kSimulatorDevicesPath.split('/'),
+        dead1,
+      ]);
+
+      final outcomes = await cleaner.clean(
+        [
+          GlobalCacheTarget(
+            cache: cleaner.registry.single,
+            paths: [path],
+            toolAvailable: false,
+          ),
+        ],
+        home: home.path,
+        windows: false,
+      );
+
+      expect(outcomes.single.status, StepStatus.refused);
+      expect(runner.commands, isEmpty);
+      expect(Directory(path).existsSync(), isTrue);
+    });
+
+    test('the delete gate never permits a simulator folder', () {
+      seedDevice(dead1, 10);
+      expect(
+        checkGlobalCacheTarget(
+          p.joinAll([home.path, ...kSimulatorDevicesPath.split('/'), dead1]),
+          home: home.path,
+          windows: false,
+        ),
+        SafetyViolation.notAllowListed,
+      );
+    });
+
+    test('drops anything in the simctl output that is not a UDID', () {
+      final udids = parseUnavailableSimulatorUdids(
+        simctlJson([dead1, '../../..', 'not-a-udid']),
+      );
+      expect(udids, [dead1]);
+      expect(parseUnavailableSimulatorUdids('not json'), isEmpty);
+    });
+  });
+
   group('registry invariants', () {
     test('Go is cleaned by its own command, never by deletion', () {
       // Go marks everything in the module cache read-only on purpose, so a
@@ -245,7 +454,10 @@ void main() {
       for (final cache in kGlobalCaches) {
         expect(cache.displayName, isNotEmpty);
         expect(cache.description, isNotEmpty, reason: cache.displayName);
-        expect(cache.relativePaths, isNotEmpty, reason: cache.displayName);
+        // A probed cache names its folders at run time instead.
+        if (cache.probe == null) {
+          expect(cache.relativePaths, isNotEmpty, reason: cache.displayName);
+        }
       }
     });
 
@@ -288,6 +500,10 @@ void main() {
 
 /// Records invocations instead of running anything.
 class _RecordingRunner implements ProcessRunner {
+  _RecordingRunner({this.stdoutFor = const {}});
+
+  /// Canned output per command; anything else prints nothing.
+  final Map<CleanCommand, String> stdoutFor;
   final commands = <CleanCommand>[];
 
   @override
@@ -297,7 +513,11 @@ class _RecordingRunner implements ProcessRunner {
     required Duration timeout,
   }) async {
     commands.add(command);
-    return const ProcessOutcome(exitCode: 0, stdout: '', stderr: '');
+    return ProcessOutcome(
+      exitCode: 0,
+      stdout: stdoutFor[command] ?? '',
+      stderr: '',
+    );
   }
 
   @override

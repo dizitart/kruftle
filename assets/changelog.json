@@ -2,6 +2,13 @@
   "kruftle.changelog": 1,
   "versions": [
     {
+      "version": "0.2.15",
+      "date": "2026-12-05",
+      "added": [
+        "Kruftle now offers to remove Xcode simulators that can no longer boot because their iOS version is gone. It runs Apple's own xcrun simctl delete unavailable, and only on macOS; working simulators are never touched."
+      ]
+    },
+    {
       "version": "0.2.14",
       "date": "2026-11-28",
       "fixed": [

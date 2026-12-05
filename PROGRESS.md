@@ -14,9 +14,9 @@ check in §3 to confirm the tree is in the state this document claims.
 
 | | |
 |---|---|
-| **Current milestone** | **v0.2.14** (untagged): clean commands no longer run when git tracks anything in their output dirs, nested included (rail 6 gap reported on dev.to). Previous: v0.2.13 Flutter 3.50 + 5 stacks |
-| **Last updated** | 2026-11-19 |
-| **Build green?** | Yes: 690 tests, analyzer clean (`--fatal-infos`), formatter clean |
+| **Current milestone** | **v0.2.15** (untagged): global cache for unavailable Xcode simulators, cleaned only via `xcrun simctl delete unavailable` (probe sizes, never deletes). Previous: v0.2.14 git guard for clean commands |
+| **Last updated** | 2026-12-05 |
+| **Build green?** | Yes: 701 tests, analyzer clean (`--fatal-infos`), formatter clean |
 | **Repo** | https://github.com/dizitart/kruftle (public, GPL-3.0) |
 | **CI** | Green — analyze/test on Ubuntu, the update tests again on Windows, plus release builds on all three OSs |
 | **Released** | [v0.2.11](https://github.com/dizitart/kruftle/releases/tag/v0.2.11) — .dmg, macOS .zip, two .exe, two .msix, two Windows .zip, two .AppImage, two .deb, two .tar.gz, checksums.txt. `msix_config`'s `identity_name`/`publisher` now hold the real Partner Center identity; not yet actually submitted there — see Session 19/20 |
