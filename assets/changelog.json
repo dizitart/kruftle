@@ -2,6 +2,13 @@
   "kruftle.changelog": 1,
   "versions": [
     {
+      "version": "0.2.16",
+      "date": "2026-12-06",
+      "changed": [
+        "Updated the window manager and Flutter's Material and Cupertino widget packages to their latest patch releases."
+      ]
+    },
+    {
       "version": "0.2.15",
       "date": "2026-12-05",
       "added": [

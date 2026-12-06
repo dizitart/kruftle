@@ -103,7 +103,13 @@ void main() {
   }) async {
     final deadline = DateTime.now().add(within);
     while (DateTime.now().isBefore(deadline)) {
-      if (test()) return true;
+      // The swap renames the install away for a moment; reading it then
+      // throws, which only means "not yet".
+      try {
+        if (test()) return true;
+      } on FileSystemException {
+        // not yet
+      }
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     return test();
