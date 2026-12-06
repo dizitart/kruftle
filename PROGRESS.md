@@ -173,6 +173,13 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 
 Newest first.
 
+### Session 26 — 2026-12-06
+
+**Landed**: dependabot PR #28 (cupertino_ui, material_ui, window_manager). Its Windows
+helper test failed on the old Expand-Archive code; after rebasing onto main it still
+raced: the test read `kruftle.exe` mid-swap. `until()` now treats a FileSystemException
+as "not yet". Changelog and version bumped to 0.2.16. Nothing tagged.
+
 ### Session 25 — 2026-11-28
 
 **Landed**: first winget manifest (Dizitart.Kruftle 0.2.13, Inno, user and
