@@ -3,7 +3,7 @@
   "versions": [
     {
       "version": "0.2.16",
-      "date": "2026-12-06",
+      "date": "2026-12-07",
       "added": [
         "Kruftle now offers to empty Docker's build cache, using Docker's own docker builder prune. Images, containers and volumes are left alone. If Docker is installed but not running, the cache is shown with a warning instead, since it can't be measured or emptied until Docker starts."
       ],
