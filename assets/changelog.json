@@ -8,7 +8,7 @@
         "Kruftle now offers to empty Docker's build cache, using Docker's own docker builder prune. Images, containers and volumes are left alone. If Docker is installed but not running, the cache is shown with a warning instead, since it can't be measured or emptied until Docker starts."
       ],
       "changed": [
-        "Updated the window manager and Flutter's Material and Cupertino widget packages to their latest patch releases."
+        "Updated the window manager and Flutter's Material and Cupertino widget packages to their latest releases."
       ]
     },
     {
