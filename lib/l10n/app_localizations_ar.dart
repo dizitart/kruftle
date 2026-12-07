@@ -498,6 +498,11 @@ class LAr extends L {
       'لا يوجد أمر رسمي لهذه الذاكرة، لذا يُزال المجلد.';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '‏$tool مثبّت لكنه لا يعمل، لذا لا يمكن قياس هذه الذاكرة المؤقتة أو إفراغها. شغّل $tool ثم أعد القياس.';
+  }
+
+  @override
   String get cachesDeleteTag => 'حذف';
 
   @override

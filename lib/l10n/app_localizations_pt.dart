@@ -491,6 +491,11 @@ class LPt extends L {
       'Não há comando oficial para este cache, então o diretório é removido.';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '$tool está instalado, mas não está em execução, então este cache não pode ser medido nem esvaziado. Inicie o $tool e meça novamente.';
+  }
+
+  @override
   String get cachesDeleteTag => 'excluir';
 
   @override

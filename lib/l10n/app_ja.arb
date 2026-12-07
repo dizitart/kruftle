@@ -143,6 +143,7 @@
   "cachesConfirmAccept": "空にする",
   "cachesUsesCommand": "ファイルを削除するのではなく、ツールチェーン自身のコマンドで空にします。",
   "cachesUsesDelete": "このキャッシュには公式コマンドが無いため、ディレクトリを削除します。",
+  "cachesToolNotRunning": "{tool} はインストールされていますが起動していないため、このキャッシュは計測も削除もできません。{tool} を起動してから再計測してください。",
   "cachesDeleteTag": "削除",
 
   "updateAvailable": "Kruftle {version} が利用できます（{size}）。",

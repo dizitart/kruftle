@@ -470,6 +470,11 @@ class LZh extends L {
   String get cachesUsesDelete => '此缓存没有官方命令，因此直接删除该目录。';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '已安装 $tool 但未运行，因此无法测量或清空此缓存。请启动 $tool，然后重新测量。';
+  }
+
+  @override
   String get cachesDeleteTag => '删除';
 
   @override

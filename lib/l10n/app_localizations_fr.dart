@@ -493,6 +493,11 @@ class LFr extends L {
       'Aucune commande officielle pour ce cache, le répertoire est donc retiré.';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '$tool est installé mais ne tourne pas : ce cache ne peut être ni mesuré ni vidé. Lancez $tool, puis mesurez à nouveau.';
+  }
+
+  @override
   String get cachesDeleteTag => 'supprimer';
 
   @override

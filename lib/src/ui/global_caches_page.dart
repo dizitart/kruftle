@@ -344,7 +344,7 @@ class _CacheRow extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Card(
       child: InkWell(
-        onTap: onToggle,
+        onTap: target.toolNotRunning ? null : onToggle,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -356,7 +356,7 @@ class _CacheRow extends StatelessWidget {
                 height: 22,
                 child: Checkbox(
                   value: selected,
-                  onChanged: (_) => onToggle(),
+                  onChanged: target.toolNotRunning ? null : (_) => onToggle(),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
@@ -399,6 +399,36 @@ class _CacheRow extends StatelessWidget {
                         color: context.colors.onSurfaceVariant,
                       ),
                     ),
+                    if (target.toolNotRunning) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            size: 15,
+                            color: context.colors.error,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              L
+                                  .of(context)
+                                  .cachesToolNotRunning(
+                                    // ponytail: capitalises the binary name;
+                                    // add a display name if a tool needs one.
+                                    _capitalised(target.cache.tool ?? ''),
+                                  ),
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.4,
+                                color: context.colors.error,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 6),
                     for (final path in target.paths) PathText(path, size: 10.5),
                   ],
@@ -407,7 +437,9 @@ class _CacheRow extends StatelessWidget {
               const SizedBox(width: 14),
               SizedBox(
                 width: 86,
-                child: target.sizeBytes == null
+                child: target.toolNotRunning
+                    ? const SizedBox.shrink()
+                    : target.sizeBytes == null
                     ? const Align(
                         alignment: Alignment.centerRight,
                         child: SizedBox(
@@ -433,3 +465,6 @@ class _CacheRow extends StatelessWidget {
     ),
   );
 }
+
+String _capitalised(String s) =>
+    s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';

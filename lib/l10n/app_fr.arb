@@ -143,6 +143,7 @@
   "cachesConfirmAccept": "Les vider",
   "cachesUsesCommand": "Vidé avec la commande propre à l’outil plutôt qu’en supprimant des fichiers.",
   "cachesUsesDelete": "Aucune commande officielle pour ce cache, le répertoire est donc retiré.",
+  "cachesToolNotRunning": "{tool} est installé mais ne tourne pas : ce cache ne peut être ni mesuré ni vidé. Lancez {tool}, puis mesurez à nouveau.",
   "cachesDeleteTag": "supprimer",
 
   "updateAvailable": "Kruftle {version} est disponible ({size}).",

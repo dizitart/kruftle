@@ -143,6 +143,7 @@
   "cachesConfirmAccept": "Esvaziar",
   "cachesUsesCommand": "Esvaziado com o comando da própria ferramenta em vez de apagar arquivos.",
   "cachesUsesDelete": "Não há comando oficial para este cache, então o diretório é removido.",
+  "cachesToolNotRunning": "{tool} está instalado, mas não está em execução, então este cache não pode ser medido nem esvaziado. Inicie o {tool} e meça novamente.",
   "cachesDeleteTag": "excluir",
 
   "updateAvailable": "Kruftle {version} está disponível ({size}).",

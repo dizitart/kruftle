@@ -143,6 +143,7 @@
   "cachesConfirmAccept": "Очистить",
   "cachesUsesCommand": "Очищается собственной командой инструмента, а не удалением файлов.",
   "cachesUsesDelete": "Для этого кэша нет официальной команды, поэтому каталог удаляется.",
+  "cachesToolNotRunning": "{tool} установлен, но не запущен, поэтому этот кэш нельзя измерить или очистить. Запустите {tool} и измерьте заново.",
   "cachesDeleteTag": "удалить",
 
   "updateAvailable": "Доступен Kruftle {version} ({size}).",

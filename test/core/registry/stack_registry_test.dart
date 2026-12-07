@@ -373,8 +373,9 @@ void main() {
         StackId.values.toSet().difference(registered),
         // `custom` is the one id with no built-in definition: it belongs to
         // whatever profiles the user has written, which are merged in at
-        // runtime by `StackRegistry.withCustom`.
-        {StackId.custom},
+        // runtime by `StackRegistry.withCustom`. `docker` is a global cache
+        // only (see global_caches.dart), never something found in a project.
+        {StackId.custom, StackId.docker},
         reason: 'an enum value without a definition can never be detected',
       );
     });

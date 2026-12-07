@@ -443,6 +443,143 @@ ${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
     });
   });
 
+  group('Docker build cache', () {
+    const dfCommand = CleanCommand('docker', [
+      'system',
+      'df',
+      '--format',
+      '{{json .}}',
+    ]);
+
+    String df(String reclaimable) =>
+        '{"Active":"2","Reclaimable":"1GB (50%)","Size":"2GB",'
+        '"TotalCount":"3","Type":"Images"}\n'
+        '{"Active":"0","Reclaimable":"$reclaimable","Size":"13GB",'
+        '"TotalCount":"40","Type":"Build Cache"}\n';
+
+    ToolchainProbe withDocker() {
+      final bin = Directory(p.join(home.path, 'bin'))..createSync();
+      File(p.join(bin.path, 'docker')).createSync();
+      return ToolchainProbe(environment: {'PATH': bin.path}, windows: false);
+    }
+
+    GlobalCacheCleaner cleanerWith(
+      _RecordingRunner runner, {
+      ToolchainProbe? toolchain,
+    }) => GlobalCacheCleaner(
+      runner: runner,
+      toolchain: toolchain ?? withDocker(),
+      sizer: Sizer(mode: SizeMode.apparent),
+      registry: [cacheNamed('Docker build cache')],
+    );
+
+    group('parser', () {
+      test('reads GB, MB, kB and 0B', () {
+        expect(parseDockerBuildCacheBytes(df('12.3GB')), 12300000000);
+        expect(parseDockerBuildCacheBytes(df('512MB')), 512000000);
+        expect(parseDockerBuildCacheBytes(df('20.5kB')), 20500);
+        expect(parseDockerBuildCacheBytes(df('0B')), 0);
+      });
+
+      test('ignores the percentage suffix', () {
+        expect(parseDockerBuildCacheBytes(df('1.2GB (45%)')), 1200000000);
+      });
+
+      test('an empty string is unknown', () {
+        expect(parseDockerBuildCacheBytes(''), isNull);
+      });
+
+      test('garbage JSON is unknown', () {
+        expect(parseDockerBuildCacheBytes('{"Type":"Build Cache",'), isNull);
+        expect(parseDockerBuildCacheBytes('not json at all'), isNull);
+        expect(
+          parseDockerBuildCacheBytes('{"Type":"Build Cache","Reclaimable":7}'),
+          isNull,
+        );
+        expect(parseDockerBuildCacheBytes(df('lots')), isNull);
+        expect(parseDockerBuildCacheBytes(df('12XB')), isNull);
+      });
+    });
+
+    test('is listed with the size Docker reports', () async {
+      final runner = _RecordingRunner(stdoutFor: {dfCommand: df('2GB')});
+      final targets = await cleanerWith(runner)
+          .survey(home: home.path, windows: false, macOS: true);
+      expect(targets.single.sizeBytes, 2000000000);
+      expect(targets.single.paths, isEmpty);
+      expect(targets.single.usesCommand, isTrue);
+      // measure keeps Docker's number rather than sizing no folders.
+      final measured = await cleanerWith(runner).measure(targets);
+      expect(measured.single.sizeBytes, 2000000000);
+    });
+
+    test('a malformed df line is never offered', () async {
+      final runner = _RecordingRunner(
+        stdoutFor: {dfCommand: '{"Type":"Build Cache","Reclaimable":'},
+      );
+      final targets = await cleanerWith(runner)
+          .survey(home: home.path, windows: false, macOS: true);
+      expect(targets, isEmpty);
+      expect(runner.commands, [dfCommand]);
+    });
+
+    test('is hidden when Docker answers with nothing readable', () async {
+      final targets = await cleanerWith(_RecordingRunner())
+          .survey(home: home.path, windows: false, macOS: true);
+      expect(targets, isEmpty);
+    });
+
+    test('warns, and never cleans, when Docker is not running', () async {
+      final runner = _RecordingRunner(failing: {dfCommand});
+      final cleaner = cleanerWith(runner);
+      final targets = await cleaner.survey(
+        home: home.path,
+        windows: false,
+        macOS: true,
+      );
+      expect(targets.single.toolNotRunning, isTrue);
+      expect(targets.single.sizeBytes, isNull);
+      final measured = await cleaner.measure(targets);
+      expect(measured.single.toolNotRunning, isTrue);
+      final outcomes = await cleaner.clean(
+        measured,
+        home: home.path,
+        windows: false,
+      );
+      expect(outcomes, isEmpty);
+      expect(runner.commands, [dfCommand]);
+    });
+
+    test('is hidden when docker is not installed', () async {
+      final runner = _RecordingRunner(stdoutFor: {dfCommand: df('2GB')});
+      final targets = await cleanerWith(
+        runner,
+        toolchain: ToolchainProbe(environment: {'PATH': ''}, windows: false),
+      ).survey(home: home.path, windows: false, macOS: true);
+      expect(targets, isEmpty);
+      expect(runner.commands, isEmpty);
+    });
+
+    test('cleans with exactly docker builder prune -f', () async {
+      final runner = _RecordingRunner(stdoutFor: {dfCommand: df('2GB')});
+      final cleaner = cleanerWith(runner);
+      final targets = await cleaner.survey(
+        home: home.path,
+        windows: false,
+        macOS: true,
+      );
+      await cleaner.clean(targets, home: home.path, windows: false);
+      expect(
+        runner.commands.where(
+          (c) => c.executable == 'docker' && c.args.first == 'builder',
+        ),
+        [
+          const CleanCommand('docker', ['builder', 'prune', '-f']),
+        ],
+      );
+    });
+  });
+
   group('registry invariants', () {
     test('Go is cleaned by its own command, never by deletion', () {
       // Go marks everything in the module cache read-only on purpose, so a
@@ -455,7 +592,7 @@ ${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
         expect(cache.displayName, isNotEmpty);
         expect(cache.description, isNotEmpty, reason: cache.displayName);
         // A probed cache names its folders at run time instead.
-        if (cache.probe == null) {
+        if (cache.probe == null && cache.sizeProbe == null) {
           expect(cache.relativePaths, isNotEmpty, reason: cache.displayName);
         }
       }
@@ -500,10 +637,13 @@ ${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
 
 /// Records invocations instead of running anything.
 class _RecordingRunner implements ProcessRunner {
-  _RecordingRunner({this.stdoutFor = const {}});
+  _RecordingRunner({this.stdoutFor = const {}, this.failing = const {}});
 
   /// Canned output per command; anything else prints nothing.
   final Map<CleanCommand, String> stdoutFor;
+
+  /// Commands that exit non-zero, as `docker` does with its daemon down.
+  final Set<CleanCommand> failing;
   final commands = <CleanCommand>[];
 
   @override
@@ -514,7 +654,7 @@ class _RecordingRunner implements ProcessRunner {
   }) async {
     commands.add(command);
     return ProcessOutcome(
-      exitCode: 0,
+      exitCode: failing.contains(command) ? 1 : 0,
       stdout: stdoutFor[command] ?? '',
       stderr: '',
     );

@@ -143,6 +143,7 @@
   "cachesConfirmAccept": "ख़ाली करें",
   "cachesUsesCommand": "फ़ाइलें मिटाने के बजाय टूलचेन की अपनी कमांड से ख़ाली किया जाता है।",
   "cachesUsesDelete": "इस कैश के लिए कोई आधिकारिक कमांड नहीं है, इसलिए डायरेक्टरी हटा दी जाती है।",
+  "cachesToolNotRunning": "{tool} इंस्टॉल है पर चल नहीं रहा, इसलिए यह कैश मापा या खाली नहीं किया जा सकता। {tool} शुरू करें, फिर दोबारा मापें।",
   "cachesDeleteTag": "हटाएँ",
 
   "updateAvailable": "Kruftle {version} उपलब्ध है ({size})।",

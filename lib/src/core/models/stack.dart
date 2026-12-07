@@ -61,6 +61,10 @@ enum StackId {
   latex,
   jupyter,
 
+  /// Docker's build cache. A global cache only, never a project stack: the
+  /// files live inside Docker's VM and are emptied by `docker builder prune`.
+  docker,
+
   /// Every user-defined profile. Profiles are told apart by display name, not
   /// by id — see `core/profiles/profile.dart`. Nothing downstream keys off
   /// the id, so one shared value is enough.

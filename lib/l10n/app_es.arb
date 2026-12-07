@@ -143,6 +143,7 @@
   "cachesConfirmAccept": "Vaciarlas",
   "cachesUsesCommand": "Se vacía con el propio comando de la herramienta en lugar de borrando archivos.",
   "cachesUsesDelete": "No hay comando oficial para esta caché, así que se elimina el directorio.",
+  "cachesToolNotRunning": "{tool} está instalado pero no se está ejecutando, así que esta caché no se puede medir ni vaciar. Inicia {tool} y vuelve a medir.",
   "cachesDeleteTag": "eliminar",
 
   "updateAvailable": "Kruftle {version} está disponible ({size}).",

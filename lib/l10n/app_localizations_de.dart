@@ -492,6 +492,11 @@ class LDe extends L {
       'Für diesen Cache gibt es keinen offiziellen Befehl, also wird das Verzeichnis entfernt.';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '$tool ist installiert, läuft aber nicht, daher kann dieser Cache weder gemessen noch geleert werden. Starte $tool und miss dann erneut.';
+  }
+
+  @override
   String get cachesDeleteTag => 'löschen';
 
   @override

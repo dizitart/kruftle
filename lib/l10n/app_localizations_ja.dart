@@ -474,6 +474,11 @@ class LJa extends L {
   String get cachesUsesDelete => 'このキャッシュには公式コマンドが無いため、ディレクトリを削除します。';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '$tool はインストールされていますが起動していないため、このキャッシュは計測も削除もできません。$tool を起動してから再計測してください。';
+  }
+
+  @override
   String get cachesDeleteTag => '削除';
 
   @override

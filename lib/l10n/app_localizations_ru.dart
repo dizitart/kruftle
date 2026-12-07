@@ -499,6 +499,11 @@ class LRu extends L {
       'Для этого кэша нет официальной команды, поэтому каталог удаляется.';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '$tool установлен, но не запущен, поэтому этот кэш нельзя измерить или очистить. Запустите $tool и измерьте заново.';
+  }
+
+  @override
   String get cachesDeleteTag => 'удалить';
 
   @override

@@ -231,6 +231,14 @@
   "cachesConfirmAccept": "Empty them",
   "cachesUsesCommand": "Emptied with the toolchain’s own command rather than by deleting files.",
   "cachesUsesDelete": "No official command for this cache, so the directory is removed.",
+  "cachesToolNotRunning": "{tool} is installed but not running, so this cache can't be measured or emptied. Start {tool}, then re-measure.",
+  "@cachesToolNotRunning": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "cachesDeleteTag": "delete",
 
   "updateAvailable": "Kruftle {version} is available ({size}).",

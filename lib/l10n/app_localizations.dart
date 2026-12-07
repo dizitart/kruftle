@@ -893,6 +893,12 @@ abstract class L {
   /// **'No official command for this cache, so the directory is removed.'**
   String get cachesUsesDelete;
 
+  /// No description provided for @cachesToolNotRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{tool} is installed but not running, so this cache can\'t be measured or emptied. Start {tool}, then re-measure.'**
+  String cachesToolNotRunning(String tool);
+
   /// No description provided for @cachesDeleteTag.
   ///
   /// In en, this message translates to:

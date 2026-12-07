@@ -173,6 +173,13 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 
 Newest first.
 
+### Session 27 — 2026-12-07
+
+**Landed**: Docker build cache as a global cache (Crewless action #213). New
+`StackId.docker` (global cache only) and `GlobalCache.sizeProbe`: no paths, size
+from `docker system df`, cleaned only by `docker builder prune -f`. Hidden when
+docker is missing or the df line will not parse; installed but not running shows a warning row (localized, never cleaned). Changelog in 0.2.16 (untagged). Not released.
+
 ### Session 26 — 2026-12-06
 
 **Landed**: dependabot PR #28 (cupertino_ui, material_ui, window_manager). Its Windows

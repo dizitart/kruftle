@@ -31,6 +31,7 @@ class GlobalCache {
     this.windowsPaths = const [],
     this.macOSOnly = false,
     this.probe,
+    this.sizeProbe,
   });
 
   final StackId id;
@@ -66,8 +67,17 @@ class GlobalCache {
   /// any folder the probe returned: those paths exist only to be sized.
   final CacheProbe? probe;
 
+  /// Asks the toolchain how many bytes this cache holds, for a cache with no
+  /// folders Kruftle may look at (Docker's lives inside its VM). When the
+  /// size can't be known the cache is not offered; when the tool is installed
+  /// but not running it is shown with a warning instead (see
+  /// [GlobalCacheTarget.toolNotRunning]).
+  ///
+  /// Like [probe], a size-probed cache is cleaned by its [command] only.
+  final CacheSizeProbe? sizeProbe;
+
   /// Whether this cache may only ever be emptied by its own command.
-  bool get commandOnly => probe != null;
+  bool get commandOnly => probe != null || sizeProbe != null;
 
   /// Absolute paths that exist on this machine.
   List<String> resolve({String? home, bool? windows}) {
@@ -95,6 +105,13 @@ class GlobalCache {
 typedef CacheProbe = Future<List<String>> Function(
   ProcessRunner runner,
   String home,
+);
+
+/// Measures a [GlobalCache] that has no folders of its own. `bytes` is null
+/// when the tool can't answer; `notRunning` says the tool itself failed (for
+/// Docker: the daemon is down) rather than its answer being unreadable.
+typedef CacheSizeProbe = Future<({int? bytes, bool notRunning})> Function(
+  ProcessRunner runner,
 );
 
 /// Every global cache Kruftle knows how to empty.
@@ -181,7 +198,77 @@ const List<GlobalCache> kGlobalCaches = [
     macOSOnly: true,
     probe: unavailableSimulatorPaths,
   ),
+  GlobalCache(
+    id: StackId.docker,
+    displayName: 'Docker build cache',
+    description:
+        "Docker's build cache. Rebuilt on the next build, which will be "
+        "slower. Deleted with Docker's own prune command. Images, "
+        'containers and volumes are left alone.',
+    // No relativePaths on purpose: the cache lives inside Docker's VM disk
+    // (Docker.raw on macOS), which must never be touched. Sized by asking
+    // Docker, emptied by Docker.
+    relativePaths: [],
+    command: CleanCommand('docker', ['builder', 'prune', '-f']),
+    tool: 'docker',
+    sizeProbe: dockerBuildCacheBytes,
+  ),
 ];
+
+/// The reclaimable bytes of the 'Build Cache' row in the output of
+/// `docker system df --format '{{json .}}'` (one JSON object per line).
+///
+/// Returns null when there is no such row or it can't be read, so a strange
+/// line can never turn into an offer to clean.
+int? parseDockerBuildCacheBytes(String output) {
+  for (final line in const LineSplitter().convert(output)) {
+    final Object? row;
+    try {
+      row = jsonDecode(line.trim());
+    } on FormatException {
+      continue;
+    }
+    if (row is! Map || row['Type'] != 'Build Cache') continue;
+    final reclaimable = row['Reclaimable'];
+    return reclaimable is String ? parseDockerSize(reclaimable) : null;
+  }
+  return null;
+}
+
+/// Bytes in a Docker size such as '12.3GB', '512MB', '0B' or '1.2GB (45%)'.
+/// Docker prints decimal units. Returns null for anything else.
+int? parseDockerSize(String text) {
+  final match = RegExp(
+    r'^\s*(\d+(?:\.\d+)?)\s*([kKMGTP]?B)\s*(?:\(\d+(?:\.\d+)?%\))?\s*$',
+  ).firstMatch(text);
+  if (match == null) return null;
+  const units = {
+    'B': 1,
+    'kB': 1000,
+    'KB': 1000,
+    'MB': 1000 * 1000,
+    'GB': 1000 * 1000 * 1000,
+    'TB': 1000 * 1000 * 1000 * 1000,
+    'PB': 1000 * 1000 * 1000 * 1000 * 1000,
+  };
+  final unit = units[match.group(2)];
+  if (unit == null) return null;
+  return (double.parse(match.group(1)!) * unit).round();
+}
+
+/// The size of Docker's build cache, as Docker itself reports it. `bytes` is
+/// null when Docker isn't running or its answer can't be read.
+Future<({int? bytes, bool notRunning})> dockerBuildCacheBytes(
+  ProcessRunner runner,
+) async {
+  final result = await runner.run(
+    const CleanCommand('docker', ['system', 'df', '--format', '{{json .}}']),
+    workingDirectory: Directory.systemTemp.path,
+    timeout: const Duration(seconds: 30),
+  );
+  if (!result.succeeded) return (bytes: null, notRunning: true);
+  return (bytes: parseDockerBuildCacheBytes(result.stdout), notRunning: false);
+}
 
 /// Where CoreSimulator keeps one folder per simulator, named by its UDID.
 const String kSimulatorDevicesPath = 'Library/Developer/CoreSimulator/Devices';
@@ -248,12 +335,13 @@ class GlobalCacheTarget {
     required this.paths,
     required this.toolAvailable,
     this.sizeBytes,
+    this.toolNotRunning = false,
   });
 
   final GlobalCache cache;
 
   /// Absolute paths that exist. Never empty — a cache with nothing on disk is
-  /// not offered at all.
+  /// not offered at all — except for a size-probed cache, which has none.
   final List<String> paths;
 
   /// Whether the official command can be run. Where a cache has a command,
@@ -262,6 +350,11 @@ class GlobalCacheTarget {
 
   final int? sizeBytes;
 
+  /// The tool is installed but not running (Docker's daemon is down), so the
+  /// cache can be neither measured nor emptied. Shown as a warning only;
+  /// [clean] skips it.
+  final bool toolNotRunning;
+
   bool get usesCommand => cache.command != null && toolAvailable;
 
   GlobalCacheTarget withSize(int bytes) => GlobalCacheTarget(
@@ -269,6 +362,7 @@ class GlobalCacheTarget {
     paths: paths,
     toolAvailable: toolAvailable,
     sizeBytes: bytes,
+    toolNotRunning: toolNotRunning,
   );
 }
 
@@ -372,6 +466,35 @@ class GlobalCacheCleaner {
           cache.tool == null ||
           await _toolchain.status(cache.tool) == ToolStatus.available;
 
+      if (cache.sizeProbe != null) {
+        // No folders to show: the size comes from the tool, and without the
+        // tool there is nothing to offer. Installed but not running is worth
+        // a warning, so the user knows why the cache can't be emptied.
+        if (!toolAvailable) continue;
+        final (:bytes, :notRunning) = await cache.sizeProbe!(_runner);
+        if (notRunning) {
+          targets.add(
+            GlobalCacheTarget(
+              cache: cache,
+              paths: const [],
+              toolAvailable: toolAvailable,
+              toolNotRunning: true,
+            ),
+          );
+          continue;
+        }
+        if (bytes == null || bytes <= 0) continue;
+        targets.add(
+          GlobalCacheTarget(
+            cache: cache,
+            paths: const [],
+            toolAvailable: toolAvailable,
+            sizeBytes: bytes,
+          ),
+        );
+        continue;
+      }
+
       final List<String> paths;
       if (cache.probe != null) {
         // Without its tool a probed cache can neither be found nor cleaned.
@@ -403,9 +526,12 @@ class GlobalCacheCleaner {
 
     return [
       for (final target in targets)
-        target.withSize(
-          target.paths.fold(0, (sum, path) => sum + (sizes[path] ?? 0)),
-        ),
+        if (target.cache.sizeProbe != null)
+          target
+        else
+          target.withSize(
+            target.paths.fold(0, (sum, path) => sum + (sizes[path] ?? 0)),
+          ),
     ];
   }
 
@@ -418,8 +544,12 @@ class GlobalCacheCleaner {
     final outcomes = <GlobalCacheOutcome>[];
 
     for (final target in targets) {
+      if (target.toolNotRunning) continue;
+      final sizeProbe = target.cache.sizeProbe;
       final before = await _sizer.measureAll(target.paths);
-      final beforeBytes = before.values.fold(0, (a, b) => a + b);
+      final beforeBytes = sizeProbe != null
+          ? ((await sizeProbe(_runner)).bytes ?? target.sizeBytes ?? 0)
+          : before.values.fold(0, (a, b) => a + b);
 
       if (target.usesCommand) {
         final result = await _runner.run(
@@ -429,7 +559,9 @@ class GlobalCacheCleaner {
           workingDirectory: Directory.systemTemp.path,
           timeout: stepTimeout,
         );
-        final after = await _sizer.measureAll(target.paths);
+        final after = sizeProbe != null
+            ? {'': (await sizeProbe(_runner)).bytes ?? beforeBytes}
+            : await _sizer.measureAll(target.paths);
         outcomes.add(
           GlobalCacheOutcome(
             cache: target.cache,

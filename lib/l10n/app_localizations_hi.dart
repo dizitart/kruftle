@@ -490,6 +490,11 @@ class LHi extends L {
       'इस कैश के लिए कोई आधिकारिक कमांड नहीं है, इसलिए डायरेक्टरी हटा दी जाती है।';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '$tool इंस्टॉल है पर चल नहीं रहा, इसलिए यह कैश मापा या खाली नहीं किया जा सकता। $tool शुरू करें, फिर दोबारा मापें।';
+  }
+
+  @override
   String get cachesDeleteTag => 'हटाएँ';
 
   @override

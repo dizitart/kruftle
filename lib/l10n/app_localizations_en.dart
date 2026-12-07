@@ -489,6 +489,11 @@ class LEn extends L {
       'No official command for this cache, so the directory is removed.';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '$tool is installed but not running, so this cache can\'t be measured or emptied. Start $tool, then re-measure.';
+  }
+
+  @override
   String get cachesDeleteTag => 'delete';
 
   @override

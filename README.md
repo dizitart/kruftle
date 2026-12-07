@@ -48,6 +48,7 @@ command.
 - `swift package clean` for Swift packages
 - `mix clean` for Elixir projects
 - Unavailable Xcode simulators (runs `xcrun simctl delete unavailable`)
+- Docker build cache (runs `docker builder prune -f`, leaves images, containers and volumes alone)
 
 and so on, for 50 toolchains in total.
 

@@ -143,6 +143,7 @@
   "cachesConfirmAccept": "أفرغها",
   "cachesUsesCommand": "تُفرَّغ بأمر الأداة نفسها بدلًا من حذف الملفات.",
   "cachesUsesDelete": "لا يوجد أمر رسمي لهذه الذاكرة، لذا يُزال المجلد.",
+  "cachesToolNotRunning": "‏{tool} مثبّت لكنه لا يعمل، لذا لا يمكن قياس هذه الذاكرة المؤقتة أو إفراغها. شغّل {tool} ثم أعد القياس.",
   "cachesDeleteTag": "حذف",
 
   "updateAvailable": "‏Kruftle {version} متاح ({size}).",

@@ -493,6 +493,11 @@ class LEs extends L {
       'No hay comando oficial para esta caché, así que se elimina el directorio.';
 
   @override
+  String cachesToolNotRunning(String tool) {
+    return '$tool está instalado pero no se está ejecutando, así que esta caché no se puede medir ni vaciar. Inicia $tool y vuelve a medir.';
+  }
+
+  @override
   String get cachesDeleteTag => 'eliminar';
 
   @override

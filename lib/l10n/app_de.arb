@@ -143,6 +143,7 @@
   "cachesConfirmAccept": "Leeren",
   "cachesUsesCommand": "Wird mit dem eigenen Befehl der Toolchain geleert statt durch Löschen von Dateien.",
   "cachesUsesDelete": "Für diesen Cache gibt es keinen offiziellen Befehl, also wird das Verzeichnis entfernt.",
+  "cachesToolNotRunning": "{tool} ist installiert, läuft aber nicht, daher kann dieser Cache weder gemessen noch geleert werden. Starte {tool} und miss dann erneut.",
   "cachesDeleteTag": "löschen",
 
   "updateAvailable": "Kruftle {version} ist verfügbar ({size}).",
