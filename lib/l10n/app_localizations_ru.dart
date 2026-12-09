@@ -1090,4 +1090,25 @@ class LRu extends L {
 
   @override
   String get consentDecline => 'Отклонить и выйти';
+
+  @override
+  String starPromptTitle(String size) {
+    return 'Освобождено $size старых папок сборки';
+  }
+
+  @override
+  String get starPromptBody =>
+      'Если Kruftle сэкономил вам время, звезда на GitHub поможет другим разработчикам его найти.';
+
+  @override
+  String get starPromptStar => 'Звезда на GitHub';
+
+  @override
+  String get starPromptCopy => 'Копировать результат';
+
+  @override
+  String get starPromptClose => 'Закрыть';
+
+  @override
+  String get starPromptCopied => 'Скопировано';
 }

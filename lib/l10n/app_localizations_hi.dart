@@ -1077,4 +1077,25 @@ class LHi extends L {
 
   @override
   String get consentDecline => 'अस्वीकार करें और बंद करें';
+
+  @override
+  String starPromptTitle(String size) {
+    return 'पुराने बिल्ड फ़ोल्डरों से $size ख़ाली हुआ';
+  }
+
+  @override
+  String get starPromptBody =>
+      'अगर Kruftle से आपका समय बचा, तो GitHub पर एक स्टार दूसरे डेवलपरों को इसे खोजने में मदद करता है।';
+
+  @override
+  String get starPromptStar => 'GitHub पर स्टार दें';
+
+  @override
+  String get starPromptCopy => 'नतीजा कॉपी करें';
+
+  @override
+  String get starPromptClose => 'बंद करें';
+
+  @override
+  String get starPromptCopied => 'कॉपी हो गया';
 }

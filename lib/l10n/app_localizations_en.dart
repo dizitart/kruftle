@@ -1076,4 +1076,25 @@ class LEn extends L {
 
   @override
   String get consentDecline => 'Decline and quit';
+
+  @override
+  String starPromptTitle(String size) {
+    return 'Freed $size of old build folders';
+  }
+
+  @override
+  String get starPromptBody =>
+      'If Kruftle saved you some time, a star on GitHub helps other developers find it.';
+
+  @override
+  String get starPromptStar => 'Star on GitHub';
+
+  @override
+  String get starPromptCopy => 'Copy result';
+
+  @override
+  String get starPromptClose => 'Close';
+
+  @override
+  String get starPromptCopied => 'Copied';
 }

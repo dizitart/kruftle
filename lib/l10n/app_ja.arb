@@ -318,5 +318,12 @@
   "consentTitle": "規約とプライバシー",
   "consentBody": "Kruftle は各ツールチェーン自身の clean コマンドを実行し、このマシンからビルド出力を削除します。開始する前に利用規約とプライバシーポリシーをお読みください。続行すると両方に同意したものとみなされます。",
   "consentAccept": "同意して続ける",
-  "consentDecline": "同意せず終了する"
+  "consentDecline": "同意せず終了する",
+
+  "starPromptTitle": "古いビルドフォルダから {size} を解放しました",
+  "starPromptBody": "Kruftle で時間を節約できたなら、GitHub のスターがほかの開発者に見つけてもらう助けになります。",
+  "starPromptStar": "GitHub でスター",
+  "starPromptCopy": "結果をコピー",
+  "starPromptClose": "閉じる",
+  "starPromptCopied": "コピーしました"
 }

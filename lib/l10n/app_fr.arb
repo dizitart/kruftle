@@ -318,5 +318,12 @@
   "consentTitle": "Conditions et confidentialité",
   "consentBody": "Kruftle exécute la commande de nettoyage propre à chaque chaîne d'outils, ce qui supprime les fichiers de compilation de cette machine. Lisez les Conditions d'utilisation et la Politique de confidentialité avant de commencer : continuer vaut acceptation des deux.",
   "consentAccept": "Accepter et continuer",
-  "consentDecline": "Refuser et quitter"
+  "consentDecline": "Refuser et quitter",
+
+  "starPromptTitle": "{size} de vieux dossiers de build libérés",
+  "starPromptBody": "Si Kruftle vous a fait gagner du temps, une étoile sur GitHub aide d'autres développeurs à le trouver.",
+  "starPromptStar": "Étoile sur GitHub",
+  "starPromptCopy": "Copier le résultat",
+  "starPromptClose": "Fermer",
+  "starPromptCopied": "Copié"
 }

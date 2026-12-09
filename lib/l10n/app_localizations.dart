@@ -1894,6 +1894,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Decline and quit'**
   String get consentDecline;
+
+  /// No description provided for @starPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size} of old build folders'**
+  String starPromptTitle(String size);
+
+  /// No description provided for @starPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If Kruftle saved you some time, a star on GitHub helps other developers find it.'**
+  String get starPromptBody;
+
+  /// No description provided for @starPromptStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star on GitHub'**
+  String get starPromptStar;
+
+  /// No description provided for @starPromptCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy result'**
+  String get starPromptCopy;
+
+  /// No description provided for @starPromptClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get starPromptClose;
+
+  /// No description provided for @starPromptCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get starPromptCopied;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

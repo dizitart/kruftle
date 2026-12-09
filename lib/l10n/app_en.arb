@@ -503,5 +503,13 @@
   "consentTitle": "Terms & Privacy",
   "consentBody": "Kruftle runs each toolchain's own clean command, and that deletes build output from this machine. Read the Terms of Service and the Privacy Policy before you start — continuing means you accept both.",
   "consentAccept": "Accept and continue",
-  "consentDecline": "Decline and quit"
+  "consentDecline": "Decline and quit",
+
+  "starPromptTitle": "Freed {size} of old build folders",
+  "@starPromptTitle": {"placeholders": {"size": {"type": "String"}}},
+  "starPromptBody": "If Kruftle saved you some time, a star on GitHub helps other developers find it.",
+  "starPromptStar": "Star on GitHub",
+  "starPromptCopy": "Copy result",
+  "starPromptClose": "Close",
+  "starPromptCopied": "Copied"
 }

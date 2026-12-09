@@ -318,5 +318,12 @@
   "consentTitle": "Términos y privacidad",
   "consentBody": "Kruftle ejecuta el comando de limpieza propio de cada cadena de herramientas, y eso borra la salida de compilación de este equipo. Lee los Términos del servicio y la Política de privacidad antes de empezar: continuar significa que aceptas ambos.",
   "consentAccept": "Aceptar y continuar",
-  "consentDecline": "Rechazar y salir"
+  "consentDecline": "Rechazar y salir",
+
+  "starPromptTitle": "Se liberaron {size} de carpetas de compilación antiguas",
+  "starPromptBody": "Si Kruftle te ahorró tiempo, una estrella en GitHub ayuda a otros desarrolladores a encontrarlo.",
+  "starPromptStar": "Estrella en GitHub",
+  "starPromptCopy": "Copiar resultado",
+  "starPromptClose": "Cerrar",
+  "starPromptCopied": "Copiado"
 }

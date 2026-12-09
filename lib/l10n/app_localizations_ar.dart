@@ -1084,4 +1084,25 @@ class LAr extends L {
 
   @override
   String get consentDecline => 'أرفض وأخرج';
+
+  @override
+  String starPromptTitle(String size) {
+    return 'حُرّر $size من مجلدات البناء القديمة';
+  }
+
+  @override
+  String get starPromptBody =>
+      'إن وفّر لك Kruftle بعض الوقت، فنجمة على GitHub تساعد مطورين آخرين على إيجاده.';
+
+  @override
+  String get starPromptStar => 'نجمة على GitHub';
+
+  @override
+  String get starPromptCopy => 'نسخ النتيجة';
+
+  @override
+  String get starPromptClose => 'إغلاق';
+
+  @override
+  String get starPromptCopied => 'نُسخ';
 }

@@ -1079,4 +1079,25 @@ class LPt extends L {
 
   @override
   String get consentDecline => 'Recusar e sair';
+
+  @override
+  String starPromptTitle(String size) {
+    return '$size de pastas de build antigas liberados';
+  }
+
+  @override
+  String get starPromptBody =>
+      'Se o Kruftle poupou seu tempo, uma estrela no GitHub ajuda outros desenvolvedores a encontrá-lo.';
+
+  @override
+  String get starPromptStar => 'Estrela no GitHub';
+
+  @override
+  String get starPromptCopy => 'Copiar resultado';
+
+  @override
+  String get starPromptClose => 'Fechar';
+
+  @override
+  String get starPromptCopied => 'Copiado';
 }

@@ -1086,4 +1086,25 @@ class LFr extends L {
 
   @override
   String get consentDecline => 'Refuser et quitter';
+
+  @override
+  String starPromptTitle(String size) {
+    return '$size de vieux dossiers de build libérés';
+  }
+
+  @override
+  String get starPromptBody =>
+      'Si Kruftle vous a fait gagner du temps, une étoile sur GitHub aide d\'autres développeurs à le trouver.';
+
+  @override
+  String get starPromptStar => 'Étoile sur GitHub';
+
+  @override
+  String get starPromptCopy => 'Copier le résultat';
+
+  @override
+  String get starPromptClose => 'Fermer';
+
+  @override
+  String get starPromptCopied => 'Copié';
 }

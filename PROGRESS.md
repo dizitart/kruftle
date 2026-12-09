@@ -173,6 +173,12 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 
 Newest first.
 
+### Session 28 — 2026-12-09
+
+- One-time star card on the report (`lib/src/ui/wizard/star_prompt.dart`): shown after the first clean that frees >= 1 GiB (actual `bytesFreed`), flag `star_prompt_shown` in SharedPreferences set when shown. Star on GitHub / Copy result / Close; strings in all ten ARBs. Tests in `test/ui/star_prompt_test.dart`.
+- No CLI exists (the background run has no terminal output), so the CLI summary line was not added.
+- changelog.json has no Unreleased slot (`version_test` pins the top entry to pubspec), so 0.2.17 is the top entry with date "Unreleased"; set the date at release.
+
 ### Session 27 — 2026-12-07
 
 **Landed**: Docker build cache as a global cache (Crewless action #213). New

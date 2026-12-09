@@ -17,6 +17,7 @@ import '../state/wizard_controller.dart';
 import '../theme.dart';
 import '../viz/disk_gauge.dart';
 import '../widgets/common.dart';
+import 'star_prompt.dart';
 import 'step_running.dart' show statusAppearance;
 
 /// Step 5 — what actually happened.
@@ -126,6 +127,8 @@ class StepReport extends ConsumerWidget {
             ),
           ),
         ],
+
+        StarPromptCard(bytesFreed: report.bytesFreed),
 
         if (report.bytesFreed < report.estimatedBytes) ...[
           const SizedBox(height: 14),

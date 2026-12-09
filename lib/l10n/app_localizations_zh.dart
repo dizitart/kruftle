@@ -1042,4 +1042,24 @@ class LZh extends L {
 
   @override
   String get consentDecline => '拒绝并退出';
+
+  @override
+  String starPromptTitle(String size) {
+    return '已释放 $size 旧构建文件夹';
+  }
+
+  @override
+  String get starPromptBody => '如果 Kruftle 为你节省了时间，在 GitHub 上点个星能帮助其他开发者找到它。';
+
+  @override
+  String get starPromptStar => '在 GitHub 上加星';
+
+  @override
+  String get starPromptCopy => '复制结果';
+
+  @override
+  String get starPromptClose => '关闭';
+
+  @override
+  String get starPromptCopied => '已复制';
 }

@@ -318,5 +318,12 @@
   "consentTitle": "الشروط والخصوصية",
   "consentBody": "يشغّل Kruftle أمر التنظيف الخاص بكل سلسلة أدوات، وهذا يحذف مخرجات البناء من هذا الجهاز. اقرأ شروط الخدمة وسياسة الخصوصية قبل البدء — المتابعة تعني قبولك لكليهما.",
   "consentAccept": "أوافق وأتابع",
-  "consentDecline": "أرفض وأخرج"
+  "consentDecline": "أرفض وأخرج",
+
+  "starPromptTitle": "حُرّر {size} من مجلدات البناء القديمة",
+  "starPromptBody": "إن وفّر لك Kruftle بعض الوقت، فنجمة على GitHub تساعد مطورين آخرين على إيجاده.",
+  "starPromptStar": "نجمة على GitHub",
+  "starPromptCopy": "نسخ النتيجة",
+  "starPromptClose": "إغلاق",
+  "starPromptCopied": "نُسخ"
 }

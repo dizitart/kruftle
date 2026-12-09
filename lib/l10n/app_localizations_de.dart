@@ -1082,4 +1082,25 @@ class LDe extends L {
 
   @override
   String get consentDecline => 'Ablehnen und beenden';
+
+  @override
+  String starPromptTitle(String size) {
+    return '$size alter Build-Ordner freigegeben';
+  }
+
+  @override
+  String get starPromptBody =>
+      'Wenn Kruftle dir Zeit gespart hat, hilft ein Stern auf GitHub anderen Entwicklern, es zu finden.';
+
+  @override
+  String get starPromptStar => 'Auf GitHub markieren';
+
+  @override
+  String get starPromptCopy => 'Ergebnis kopieren';
+
+  @override
+  String get starPromptClose => 'Schließen';
+
+  @override
+  String get starPromptCopied => 'Kopiert';
 }

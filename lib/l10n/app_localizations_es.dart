@@ -1081,4 +1081,25 @@ class LEs extends L {
 
   @override
   String get consentDecline => 'Rechazar y salir';
+
+  @override
+  String starPromptTitle(String size) {
+    return 'Se liberaron $size de carpetas de compilación antiguas';
+  }
+
+  @override
+  String get starPromptBody =>
+      'Si Kruftle te ahorró tiempo, una estrella en GitHub ayuda a otros desarrolladores a encontrarlo.';
+
+  @override
+  String get starPromptStar => 'Estrella en GitHub';
+
+  @override
+  String get starPromptCopy => 'Copiar resultado';
+
+  @override
+  String get starPromptClose => 'Cerrar';
+
+  @override
+  String get starPromptCopied => 'Copiado';
 }

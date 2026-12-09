@@ -318,5 +318,12 @@
   "consentTitle": "Bedingungen & Datenschutz",
   "consentBody": "Kruftle führt den Clean-Befehl jeder Toolchain aus und löscht damit Build-Ausgaben von diesem Rechner. Lies vor dem Start die Nutzungsbedingungen und die Datenschutzerklärung — mit dem Fortfahren akzeptierst du beide.",
   "consentAccept": "Akzeptieren und fortfahren",
-  "consentDecline": "Ablehnen und beenden"
+  "consentDecline": "Ablehnen und beenden",
+
+  "starPromptTitle": "{size} alter Build-Ordner freigegeben",
+  "starPromptBody": "Wenn Kruftle dir Zeit gespart hat, hilft ein Stern auf GitHub anderen Entwicklern, es zu finden.",
+  "starPromptStar": "Auf GitHub markieren",
+  "starPromptCopy": "Ergebnis kopieren",
+  "starPromptClose": "Schließen",
+  "starPromptCopied": "Kopiert"
 }

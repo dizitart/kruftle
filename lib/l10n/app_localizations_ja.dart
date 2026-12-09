@@ -1055,4 +1055,25 @@ class LJa extends L {
 
   @override
   String get consentDecline => '同意せず終了する';
+
+  @override
+  String starPromptTitle(String size) {
+    return '古いビルドフォルダから $size を解放しました';
+  }
+
+  @override
+  String get starPromptBody =>
+      'Kruftle で時間を節約できたなら、GitHub のスターがほかの開発者に見つけてもらう助けになります。';
+
+  @override
+  String get starPromptStar => 'GitHub でスター';
+
+  @override
+  String get starPromptCopy => '結果をコピー';
+
+  @override
+  String get starPromptClose => '閉じる';
+
+  @override
+  String get starPromptCopied => 'コピーしました';
 }
