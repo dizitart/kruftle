@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kruftle/l10n/app_localizations.dart';
 import 'package:kruftle/src/core/settings/settings.dart';
@@ -103,6 +104,15 @@ void main() {
       });
     });
   }
+
+  test('an unsupported or unset system language falls back to English', () {
+    // A `C` locale (CI, AppImageHub, minimal Linux) matches nothing, and
+    // Flutter then takes the first supported locale.
+    expect(
+      basicLocaleListResolution(const [Locale('C')], L.supportedLocales),
+      const Locale('en'),
+    );
+  });
 }
 
 Map<String, Object?> _readArb(String path) =>

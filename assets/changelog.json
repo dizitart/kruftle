@@ -2,6 +2,13 @@
   "kruftle.changelog": 1,
   "versions": [
     {
+      "version": "0.2.18",
+      "date": "2026-12-12",
+      "fixed": [
+        "If your system language is one Kruftle isn't translated into, or isn't set, it now starts in English instead of Arabic."
+      ]
+    },
+    {
       "version": "0.2.17",
       "date": "2026-12-09",
       "added": [

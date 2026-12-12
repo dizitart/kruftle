@@ -6,3 +6,6 @@ template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 output-class: L
 nullable-getter: false
+# English first: Flutter falls back to the first entry when the system
+# language is unsupported or unset (the C locale).
+preferred-supported-locales: [en]

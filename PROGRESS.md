@@ -173,6 +173,11 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 
 Newest first.
 
+### Session 29 — 2026-12-12
+
+- AppImageHub PR (AppImage/appimage.github.io#13516) failed on v0.2.17: UI came up in Arabic. Flutter falls back to the first supported locale when the system one is unsupported (`C`), and gen-l10n sorts alphabetically. Fixed with `preferred-supported-locales: [en]` in `l10n.yaml`, test in `arb_test.dart`.
+- Released as v0.2.18 (the catalog tests the latest GitHub release), then `/retest` on that PR.
+
 ### Session 28 — 2026-12-09
 
 - One-time star card on the report (`lib/src/ui/wizard/star_prompt.dart`): shown after the first clean that frees >= 1 GiB (actual `bytesFreed`), flag `star_prompt_shown` in SharedPreferences set when shown. Star on GitHub / Copy result / Close; strings in all ten ARBs. Tests in `test/ui/star_prompt_test.dart`.
