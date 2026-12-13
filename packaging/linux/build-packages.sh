@@ -87,12 +87,17 @@ chmod +x "$APPDIR/AppRun"
 APPIMAGETOOL="$OUT/appimagetool"
 if [ ! -x "$APPIMAGETOOL" ]; then
   curl -fsSL -o "$APPIMAGETOOL" \
-    "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-$APPIMAGE_ARCH.AppImage"
+    "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$APPIMAGE_ARCH.AppImage"
   chmod +x "$APPIMAGETOOL"
 fi
 # CI containers have no FUSE, so run appimagetool from its extracted contents.
-ARCH="$APPIMAGE_ARCH" "$APPIMAGETOOL" --appimage-extract-and-run \
-  "$APPDIR" "$OUT/Kruftle-$VERSION-$APPIMAGE_ARCH.AppImage"
+# -u embeds where AppImageUpdate should look, and with zsyncmake installed also
+# writes the .zsync -- into the working directory, hence the cd.
+APPIMAGE="Kruftle-$VERSION-$APPIMAGE_ARCH.AppImage"
+(cd "$OUT" && ARCH="$APPIMAGE_ARCH" "$APPIMAGETOOL" --appimage-extract-and-run \
+  -u "gh-releases-zsync|dizitart|kruftle|latest|Kruftle-*-$APPIMAGE_ARCH.AppImage.zsync" \
+  "$APPDIR" "$APPIMAGE")
+[ -f "$OUT/$APPIMAGE.zsync" ] || { echo "no .zsync: is zsync installed?" >&2; exit 1; }
 
 # ---------------------------------------------------------------------- deb
 DEBDIR="$OUT/deb"

@@ -173,6 +173,10 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 
 Newest first.
 
+### Session 30 — 2026-12-13
+
+- AppImage update info: `build-packages.sh` now uses `AppImage/appimagetool` (static runtime, no libfuse2) with `-u gh-releases-zsync|…`, and the release publishes `.AppImage.zsync`. Not yet run on Linux (no Docker here); first real check is the next release build. glibc note left as is: Flutter does not bundle libc.
+
 ### Session 29 — 2026-12-12
 
 - AppImageHub PR (AppImage/appimage.github.io#13516) failed on v0.2.17: UI came up in Arabic. Flutter falls back to the first supported locale when the system one is unsupported (`C`), and gen-l10n sorts alphabetically. Fixed with `preferred-supported-locales: [en]` in `l10n.yaml`, test in `arb_test.dart`.

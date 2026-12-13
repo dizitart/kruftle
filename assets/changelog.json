@@ -2,6 +2,13 @@
   "kruftle.changelog": 1,
   "versions": [
     {
+      "version": "0.2.19",
+      "date": "2026-12-13",
+      "changed": [
+        "The Linux AppImage now works with AppImageUpdate and similar tools, and no longer needs libfuse2 installed."
+      ]
+    },
+    {
       "version": "0.2.18",
       "date": "2026-12-12",
       "fixed": [

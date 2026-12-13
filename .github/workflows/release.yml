@@ -291,7 +291,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config \
-            libgtk-3-dev liblzma-dev libstdc++-12-dev desktop-file-utils fuse
+            libgtk-3-dev liblzma-dev libstdc++-12-dev desktop-file-utils fuse zsync
       - run: flutter pub get
       - name: Build
         run: flutter build linux --release --build-name=${{ needs.version.outputs.version }} --build-number=${{ github.run_number }}
@@ -304,6 +304,7 @@ jobs:
           name: linux-${{ matrix.arch }}
           path: |
             dist/*.AppImage
+            dist/*.AppImage.zsync
             dist/*.deb
             dist/*.tar.gz
 
