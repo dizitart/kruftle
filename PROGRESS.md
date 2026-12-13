@@ -175,7 +175,7 @@ Newest first.
 
 ### Session 30 — 2026-12-13
 
-- AppImage update info: `build-packages.sh` now uses `AppImage/appimagetool` (static runtime, no libfuse2) with `-u gh-releases-zsync|…`, and the release publishes `.AppImage.zsync`. Not yet run on Linux (no Docker here); first real check is the next release build. glibc note left as is: Flutter does not bundle libc.
+- AppImage update info: `build-packages.sh` now uses `AppImage/appimagetool` (static runtime, no libfuse2) with `-u gh-releases-zsync|…`, and the release publishes `.AppImage.zsync`. Released as v0.2.19; both `.zsync` files published. glibc note left as is: Flutter does not bundle libc.
 
 ### Session 29 — 2026-12-12
 
