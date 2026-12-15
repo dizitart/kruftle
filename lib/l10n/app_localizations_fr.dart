@@ -501,6 +501,12 @@ class LFr extends L {
   String get cachesDeleteTag => 'supprimer';
 
   @override
+  String get cachesXcodeRuntimes => 'Runtimes de simulateur Xcode (inutilisés)';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport (anciennes versions)';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Kruftle $version est disponible ($size).';
   }

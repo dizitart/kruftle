@@ -32,6 +32,8 @@ class GlobalCache {
     this.macOSOnly = false,
     this.probe,
     this.sizeProbe,
+    this.lister,
+    this.commandRunner,
   });
 
   final StackId id;
@@ -76,6 +78,17 @@ class GlobalCache {
   /// Like [probe], a size-probed cache is cleaned by its [command] only.
   final CacheSizeProbe? sizeProbe;
 
+  /// Names, from the file system alone, the folders of a cache that can't be
+  /// listed ahead of time but may be deleted by hand (older DeviceSupport
+  /// folders). Unlike [probe], what it returns is on the delete allow-list,
+  /// so it must only ever return real folders, never links, directly inside
+  /// the folders it owns.
+  final List<String> Function(String home)? lister;
+
+  /// Empties a command-only cache that needs more than one fixed command
+  /// (one `simctl runtime delete` per runtime). Used instead of [command].
+  final CacheCommandRunner? commandRunner;
+
   /// Whether this cache may only ever be emptied by its own command.
   bool get commandOnly => probe != null || sizeProbe != null;
 
@@ -91,6 +104,10 @@ class GlobalCache {
     final candidates = isWindows && windowsPaths.isNotEmpty
         ? windowsPaths
         : relativePaths;
+
+    if (lister != null) {
+      return isWindows ? const [] : lister!(base);
+    }
 
     return [
       for (final relative in candidates)
@@ -113,6 +130,14 @@ typedef CacheProbe = Future<List<String>> Function(
 typedef CacheSizeProbe = Future<({int? bytes, bool notRunning})> Function(
   ProcessRunner runner,
 );
+
+/// Empties a cache with commands of its own choosing. `message` says what was
+/// left behind or why it failed; null when everything selected is gone.
+typedef CacheCommandRunner =
+    Future<({bool succeeded, bool timedOut, String? message})> Function(
+      ProcessRunner runner,
+      Duration timeout,
+    );
 
 /// Every global cache Kruftle knows how to empty.
 ///
@@ -197,6 +222,32 @@ const List<GlobalCache> kGlobalCaches = [
     tool: 'xcrun',
     macOSOnly: true,
     probe: unavailableSimulatorPaths,
+  ),
+  GlobalCache(
+    id: StackId.xcode,
+    displayName: 'Xcode simulator runtimes (unused)',
+    description:
+        'Simulator runtimes you have not used in 90 days. Removed with '
+        "Apple's simctl command. Xcode can download them again.",
+    // No relativePaths on purpose: runtimes live in system storage
+    // (/Library/Developer/CoreSimulator/Volumes, /System/Library/AssetsV2)
+    // that Kruftle must never touch by path. simctl sizes and deletes them.
+    relativePaths: [],
+    tool: 'xcrun',
+    macOSOnly: true,
+    sizeProbe: unusedSimulatorRuntimeBytes,
+    commandRunner: deleteUnusedSimulatorRuntimes,
+  ),
+  GlobalCache(
+    id: StackId.xcode,
+    displayName: 'iOS DeviceSupport (older versions)',
+    description:
+        'Debug symbols Xcode copied from devices running older iOS '
+        'versions. Xcode copies them again the next time you connect a '
+        'device on that version.',
+    relativePaths: [],
+    macOSOnly: true,
+    lister: olderDeviceSupportPaths,
   ),
   GlobalCache(
     id: StackId.docker,
@@ -328,6 +379,246 @@ Future<List<String>> unavailableSimulatorPaths(
   ];
 }
 
+/// One simulator runtime as `xcrun simctl runtime list -j` reports it.
+///
+/// Fields read on Xcode's simctl in Dec 2026 (one object per runtime, keyed
+/// by the same UUID as `identifier`): identifier, version, build,
+/// platformIdentifier, runtimeIdentifier, sizeBytes, lastUsedAt (ISO 8601,
+/// absent on older Xcodes and on runtimes never booted), deletable, state,
+/// kind, signatureState and a few mount paths, which Kruftle ignores.
+class SimulatorRuntime {
+  const SimulatorRuntime({
+    required this.identifier,
+    required this.platform,
+    required this.version,
+    required this.sizeBytes,
+    this.lastUsedAt,
+  });
+
+  final String identifier;
+  final String platform;
+  final String version;
+  final int sizeBytes;
+  final DateTime? lastUsedAt;
+}
+
+/// How long a runtime must sit unused before Kruftle offers it.
+const Duration kRuntimeUnusedFor = Duration(days: 90);
+
+final RegExp _uuid = RegExp(
+  r'^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$',
+);
+
+/// Every runtime simctl calls deletable, from `simctl runtime list -j`.
+/// Anything malformed is dropped; output that isn't JSON gives nothing.
+List<SimulatorRuntime> parseDeletableRuntimes(String json) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(json);
+  } on FormatException {
+    return const [];
+  }
+  if (decoded is! Map) return const [];
+
+  return [
+    for (final entry in decoded.values)
+      if (entry is Map &&
+          entry['deletable'] == true &&
+          entry['identifier'] is String &&
+          _uuid.hasMatch(entry['identifier'] as String) &&
+          entry['sizeBytes'] is int &&
+          (entry['sizeBytes'] as int) > 0 &&
+          entry['version'] is String &&
+          (entry['platformIdentifier'] is String ||
+              entry['runtimeIdentifier'] is String))
+        SimulatorRuntime(
+          identifier: entry['identifier'] as String,
+          platform:
+              (entry['platformIdentifier'] ?? entry['runtimeIdentifier'])
+                  as String,
+          version: entry['version'] as String,
+          sizeBytes: entry['sizeBytes'] as int,
+          lastUsedAt: entry['lastUsedAt'] is String
+              ? DateTime.tryParse(entry['lastUsedAt'] as String)
+              : null,
+        ),
+  ];
+}
+
+/// The runtimes worth offering: deletable and unused for [kRuntimeUnusedFor].
+/// A runtime with no usable lastUsedAt is offered only when it isn't the
+/// newest deletable runtime of its platform.
+List<SimulatorRuntime> selectUnusedRuntimes(String json, {DateTime? now}) {
+  final runtimes = parseDeletableRuntimes(json);
+  final cutoff = (now ?? DateTime.now()).toUtc().subtract(kRuntimeUnusedFor);
+
+  final newest = <String, SimulatorRuntime>{};
+  for (final runtime in runtimes) {
+    final current = newest[runtime.platform];
+    if (current == null ||
+        compareVersions(runtime.version, current.version) > 0) {
+      newest[runtime.platform] = runtime;
+    }
+  }
+
+  return [
+    for (final runtime in runtimes)
+      if (runtime.lastUsedAt != null
+          ? runtime.lastUsedAt!.toUtc().isBefore(cutoff)
+          : !identical(newest[runtime.platform], runtime))
+        runtime,
+  ];
+}
+
+/// Compares dotted versions numerically ('17.10' > '17.9'). Non-numeric parts
+/// count as 0.
+int compareVersions(String a, String b) {
+  final x = a.split('.').map((s) => int.tryParse(s) ?? 0).toList();
+  final y = b.split('.').map((s) => int.tryParse(s) ?? 0).toList();
+  for (var i = 0; i < x.length || i < y.length; i++) {
+    final d = (i < x.length ? x[i] : 0) - (i < y.length ? y[i] : 0);
+    if (d != 0) return d.sign;
+  }
+  return 0;
+}
+
+const CleanCommand kListRuntimesCommand = CleanCommand('xcrun', [
+  'simctl',
+  'runtime',
+  'list',
+  '-j',
+]);
+
+Future<List<SimulatorRuntime>?> _unusedRuntimes(ProcessRunner runner) async {
+  final result = await runner.run(
+    kListRuntimesCommand,
+    workingDirectory: Directory.systemTemp.path,
+    timeout: const Duration(seconds: 60),
+  );
+  if (!result.succeeded) return null;
+  return selectUnusedRuntimes(result.stdout);
+}
+
+/// The bytes the unused runtimes take, as simctl reports them. Re-run after
+/// a clean, so a runtime that SIP kept or that came back is not counted as
+/// freed.
+Future<({int? bytes, bool notRunning})> unusedSimulatorRuntimeBytes(
+  ProcessRunner runner,
+) async {
+  final runtimes = await _unusedRuntimes(runner);
+  if (runtimes == null) return (bytes: null, notRunning: false);
+  return (
+    bytes: runtimes.fold<int>(0, (sum, r) => sum + r.sizeBytes),
+    notRunning: false,
+  );
+}
+
+/// Deletes each unused runtime with `xcrun simctl runtime delete <id>`, then
+/// lists the runtimes again and reports any that are still there.
+Future<({bool succeeded, bool timedOut, String? message})>
+deleteUnusedSimulatorRuntimes(ProcessRunner runner, Duration timeout) async {
+  final chosen = await _unusedRuntimes(runner);
+  if (chosen == null) {
+    return (
+      succeeded: false,
+      timedOut: false,
+      message: 'simctl could not list the runtimes.',
+    );
+  }
+
+  var timedOut = false;
+  final errors = <String>[];
+  for (final runtime in chosen) {
+    final result = await runner.run(
+      CleanCommand('xcrun', [
+        'simctl',
+        'runtime',
+        'delete',
+        runtime.identifier,
+      ]),
+      workingDirectory: Directory.systemTemp.path,
+      timeout: timeout,
+    );
+    if (result.timedOut) timedOut = true;
+    if (!result.succeeded && result.stderr.trim().isNotEmpty) {
+      errors.add(result.stderr.trim());
+    }
+  }
+
+  final after = await runner.run(
+    kListRuntimesCommand,
+    workingDirectory: Directory.systemTemp.path,
+    timeout: const Duration(seconds: 60),
+  );
+  final left = after.succeeded
+      ? {for (final r in parseDeletableRuntimes(after.stdout)) r.identifier}
+      : {for (final r in chosen) r.identifier};
+  final kept = [
+    for (final r in chosen)
+      if (left.contains(r.identifier)) r,
+  ];
+
+  if (kept.isEmpty) {
+    return (succeeded: true, timedOut: false, message: null);
+  }
+  return (
+    succeeded: false,
+    timedOut: timedOut,
+    message: [
+      'Still installed: ${kept.map((r) => '${r.platform} ${r.version}').join(', ')}. '
+          'macOS may protect or restore some runtimes.',
+      ...errors,
+    ].join('\n'),
+  );
+}
+
+/// The DeviceSupport folders Xcode fills, relative to the home directory.
+const List<String> kDeviceSupportPaths = [
+  'Library/Developer/Xcode/iOS DeviceSupport',
+  'Library/Developer/Xcode/watchOS DeviceSupport',
+  'Library/Developer/Xcode/tvOS DeviceSupport',
+];
+
+/// Reads a DeviceSupport folder name: '17.5 (21F79)' or
+/// 'iPhone15,2 17.5 (21F79)'. Returns the device model ('' when absent) and
+/// the version, or null for anything else.
+({String model, String version})? parseDeviceSupportName(String name) {
+  final match = RegExp(
+    r'^(?:(\S+) )?(\d+(?:\.\d+)*)(?: \([0-9A-Za-z]+\))?(?: .*)?$',
+  ).firstMatch(name);
+  if (match == null) return null;
+  return (model: match.group(1) ?? '', version: match.group(2)!);
+}
+
+/// The DeviceSupport folders to offer: every real folder directly inside a
+/// DeviceSupport folder, except the newest per device model. Links and
+/// names that don't parse are never offered.
+List<String> olderDeviceSupportPaths(String home) {
+  final older = <String>[];
+  for (final relative in kDeviceSupportPaths) {
+    final root = p.joinAll([home, ...relative.split('/')]);
+    if (!Directory(root).existsSync() || Link(root).existsSync()) continue;
+
+    final byModel = <String, List<(String, String)>>{};
+    for (final entity in Directory(root).listSync(followLinks: false)) {
+      if (entity is! Directory) continue;
+      if (p.dirname(entity.path) != root) continue;
+      final parsed = parseDeviceSupportName(p.basename(entity.path));
+      if (parsed == null) continue;
+      byModel.putIfAbsent(parsed.model, () => []).add((
+        entity.path,
+        parsed.version,
+      ));
+    }
+    for (final folders in byModel.values) {
+      folders.sort((a, b) => compareVersions(b.$2, a.$2));
+      older.addAll(folders.skip(1).map((f) => f.$1));
+    }
+  }
+  older.sort();
+  return older;
+}
+
 /// One global cache as it exists on this machine right now.
 class GlobalCacheTarget {
   const GlobalCacheTarget({
@@ -355,7 +646,8 @@ class GlobalCacheTarget {
   /// [clean] skips it.
   final bool toolNotRunning;
 
-  bool get usesCommand => cache.command != null && toolAvailable;
+  bool get usesCommand =>
+      (cache.command != null || cache.commandRunner != null) && toolAvailable;
 
   GlobalCacheTarget withSize(int bytes) => GlobalCacheTarget(
     cache: cache,
@@ -550,6 +842,26 @@ class GlobalCacheCleaner {
       final beforeBytes = sizeProbe != null
           ? ((await sizeProbe(_runner)).bytes ?? target.sizeBytes ?? 0)
           : before.values.fold(0, (a, b) => a + b);
+
+      if (target.usesCommand && target.cache.commandRunner != null) {
+        final result = await target.cache.commandRunner!(_runner, stepTimeout);
+        final after = sizeProbe != null
+            ? {'': (await sizeProbe(_runner)).bytes ?? beforeBytes}
+            : await _sizer.measureAll(target.paths);
+        outcomes.add(
+          GlobalCacheOutcome(
+            cache: target.cache,
+            status: result.timedOut
+                ? StepStatus.timedOut
+                : result.succeeded
+                ? StepStatus.success
+                : StepStatus.failed,
+            bytesFreed: _freed(beforeBytes, after),
+            message: result.message,
+          ),
+        );
+        continue;
+      }
 
       if (target.usesCommand) {
         final result = await _runner.run(

@@ -506,6 +506,12 @@ class LAr extends L {
   String get cachesDeleteTag => 'حذف';
 
   @override
+  String get cachesXcodeRuntimes => 'بيئات تشغيل محاكي Xcode (غير المستخدمة)';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport (الإصدارات الأقدم)';
+
+  @override
   String updateAvailable(String version, String size) {
     return '‏Kruftle $version متاح ($size).';
   }

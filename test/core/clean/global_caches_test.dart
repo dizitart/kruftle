@@ -443,6 +443,224 @@ ${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
     });
   });
 
+  group('Xcode simulator runtimes', () {
+    const a = 'F0E756BC-CCA9-4E13-BAE7-7D9FC56549CC';
+    const b = '11111111-2222-3333-4444-555555555555';
+    const c = '66666666-7777-8888-9999-AAAAAAAAAAAA';
+    final now = DateTime.utc(2026, 12, 15);
+
+    String runtime(
+      String id,
+      String version, {
+      String? lastUsedAt,
+      bool deletable = true,
+      int size = 8067000161,
+      String platform = 'com.apple.platform.iphonesimulator',
+    }) =>
+        '"$id":{"build":"24A434","deletable":$deletable,"identifier":"$id",'
+        '"kind":"Patchable Cryptex Disk Image",'
+        '${lastUsedAt == null ? '' : '"lastUsedAt":"$lastUsedAt",'}'
+        '"platformIdentifier":"$platform",'
+        '"runtimeIdentifier":"com.apple.CoreSimulator.SimRuntime.iOS",'
+        '"sizeBytes":$size,"state":"Ready","version":"$version"}';
+
+    String list(List<String> entries) => '{${entries.join(',')}}';
+
+    test('offers runtimes unused for 90 days, by lastUsedAt', () {
+      final json = list([
+        runtime(a, '27.0', lastUsedAt: '2026-11-14T10:27:19Z'),
+        runtime(b, '26.0', lastUsedAt: '2026-08-01T00:00:00Z', size: 100),
+      ]);
+      final chosen = selectUnusedRuntimes(json, now: now);
+      expect(chosen.map((r) => r.identifier), [b]);
+      expect(chosen.single.sizeBytes, 100);
+    });
+
+    test('without lastUsedAt keeps the newest per platform', () {
+      final json = list([
+        runtime(a, '17.10'),
+        runtime(b, '17.9'),
+        runtime(c, '10.0', platform: 'com.apple.platform.watchsimulator'),
+      ]);
+      expect(selectUnusedRuntimes(json, now: now).map((r) => r.identifier), [
+        b,
+      ]);
+    });
+
+    test('never offers a runtime simctl says is not deletable', () {
+      final json = list([
+        runtime(a, '27.0'),
+        runtime(
+          b,
+          '18.0',
+          lastUsedAt: '2025-01-01T00:00:00Z',
+          deletable: false,
+        ),
+      ]);
+      expect(selectUnusedRuntimes(json, now: now), isEmpty);
+    });
+
+    test('malformed output offers nothing', () {
+      expect(selectUnusedRuntimes('not json', now: now), isEmpty);
+      expect(selectUnusedRuntimes('{"a":', now: now), isEmpty);
+      expect(selectUnusedRuntimes('[]', now: now), isEmpty);
+      expect(
+        selectUnusedRuntimes(
+          list([
+            runtime('../../etc', '1.0', lastUsedAt: '2020-01-01T00:00:00Z'),
+          ]),
+          now: now,
+        ),
+        isEmpty,
+      );
+      expect(
+        selectUnusedRuntimes(
+          '{"x":{"deletable":true,"identifier":"$a","sizeBytes":"big",'
+          '"version":"1.0","platformIdentifier":"p"}}',
+          now: now,
+        ),
+        isEmpty,
+      );
+    });
+
+    test(
+      'deletes by identifier and reports only what is really gone',
+      () async {
+        final before = list([
+          runtime(a, '26.0', lastUsedAt: '2020-01-01T00:00:00Z', size: 10),
+          runtime(b, '25.0', lastUsedAt: '2020-01-01T00:00:00Z', size: 5),
+        ]);
+        final runner = _SequenceRunner([
+          before,
+          '',
+          '',
+          list([
+            runtime(b, '25.0', lastUsedAt: '2020-01-01T00:00:00Z', size: 5),
+          ]),
+        ]);
+        final result = await deleteUnusedSimulatorRuntimes(
+          runner,
+          const Duration(minutes: 1),
+        );
+        expect(runner.commands.map((c) => c.args.join(' ')), [
+          'simctl runtime list -j',
+          'simctl runtime delete $a',
+          'simctl runtime delete $b',
+          'simctl runtime list -j',
+        ]);
+        expect(result.succeeded, isFalse);
+        expect(result.message, contains('25.0'));
+        expect(result.message, isNot(contains('26.0')));
+      },
+    );
+
+    test('has no folders, so the delete gate never permits a path', () {
+      final cache = cacheNamed('Xcode simulator runtimes (unused)');
+      expect(cache.relativePaths, isEmpty);
+      expect(cache.commandOnly, isTrue);
+      expect(cache.macOSOnly, isTrue);
+    });
+  });
+
+  group('iOS DeviceSupport', () {
+    test('reads names with and without a model prefix', () {
+      expect(parseDeviceSupportName('17.5 (21F79)'), (
+        model: '',
+        version: '17.5',
+      ));
+      expect(parseDeviceSupportName('iPhone15,2 17.5 (21F79)'), (
+        model: 'iPhone15,2',
+        version: '17.5',
+      ));
+      expect(parseDeviceSupportName('16.4.1 (20E252) arm64e'), (
+        model: '',
+        version: '16.4.1',
+      ));
+      expect(parseDeviceSupportName('.DS_Store'), isNull);
+      expect(parseDeviceSupportName('Caches'), isNull);
+    });
+
+    String support(String name, {String platform = 'iOS'}) {
+      final dir = Directory(
+        p.joinAll([
+          home.path,
+          'Library/Developer/Xcode',
+          '$platform DeviceSupport',
+          name,
+        ]),
+      )..createSync(recursive: true);
+      File(p.join(dir.path, 'Symbols')).writeAsStringSync('x' * 10);
+      return dir.path;
+    }
+
+    test('keeps the newest per platform and model, offers the rest', () {
+      final old = support('16.4 (20E247)');
+      support('17.10 (21X1)');
+      final oldModel = support('iPhone15,2 17.4 (21E219)');
+      support('iPhone15,2 17.5 (21F79)');
+      support('Watch6,1 10.0 (21R355)', platform: 'watchOS');
+      final oldWatch = support('Watch6,1 9.0 (20R362)', platform: 'watchOS');
+
+      expect(
+        olderDeviceSupportPaths(home.path)..sort(),
+        [old, oldModel, oldWatch]..sort(),
+      );
+    });
+
+    test('never offers or follows a symlink', () {
+      support('17.5 (21F79)');
+      final outside = Directory(p.join(home.path, 'precious'))..createSync();
+      File(p.join(outside.path, 'keep')).writeAsStringSync('keep');
+      final link = Link(
+        p.joinAll([
+          home.path,
+          'Library/Developer/Xcode/iOS DeviceSupport',
+          '15.0 (19A346)',
+        ]),
+      )..createSync(outside.path);
+
+      expect(olderDeviceSupportPaths(home.path), isEmpty);
+      expect(
+        checkGlobalCacheTarget(link.path, home: home.path, windows: false),
+        isNotNull,
+      );
+    });
+
+    test('older folders pass the delete gate; the newest does not', () {
+      final old = support('16.4 (20E247)');
+      final newest = support('17.5 (21F79)');
+      expect(
+        checkGlobalCacheTarget(old, home: home.path, windows: false),
+        isNull,
+      );
+      expect(
+        checkGlobalCacheTarget(newest, home: home.path, windows: false),
+        SafetyViolation.notAllowListed,
+      );
+    });
+
+    test('a clean removes only the older folders', () async {
+      final old = support('16.4 (20E247)');
+      final newest = support('17.5 (21F79)');
+      final cache = cacheNamed('iOS DeviceSupport (older versions)');
+      final cleaner = GlobalCacheCleaner(
+        runner: _RecordingRunner(),
+        sizer: Sizer(mode: SizeMode.apparent),
+        registry: [cache],
+      );
+      final targets = await cleaner.survey(home: home.path, macOS: true);
+      expect(targets.single.paths, [old]);
+      final outcomes = await cleaner.clean(
+        targets,
+        home: home.path,
+        windows: false,
+      );
+      expect(outcomes.single.status, StepStatus.success);
+      expect(Directory(old).existsSync(), isFalse);
+      expect(Directory(newest).existsSync(), isTrue);
+    });
+  });
+
   group('Docker build cache', () {
     const dfCommand = CleanCommand('docker', [
       'system',
@@ -592,7 +810,9 @@ ${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
         expect(cache.displayName, isNotEmpty);
         expect(cache.description, isNotEmpty, reason: cache.displayName);
         // A probed cache names its folders at run time instead.
-        if (cache.probe == null && cache.sizeProbe == null) {
+        if (cache.probe == null &&
+            cache.sizeProbe == null &&
+            cache.lister == null) {
           expect(cache.relativePaths, isNotEmpty, reason: cache.displayName);
         }
       }
@@ -658,6 +878,28 @@ class _RecordingRunner implements ProcessRunner {
       stdout: stdoutFor[command] ?? '',
       stderr: '',
     );
+  }
+
+  @override
+  Future<void> killAll() async {}
+}
+
+/// Answers each command with the next canned stdout, in order.
+class _SequenceRunner implements ProcessRunner {
+  _SequenceRunner(this.outputs);
+
+  final List<String> outputs;
+  final commands = <CleanCommand>[];
+
+  @override
+  Future<ProcessOutcome> run(
+    CleanCommand command, {
+    required String workingDirectory,
+    required Duration timeout,
+  }) async {
+    final out = outputs[commands.length];
+    commands.add(command);
+    return ProcessOutcome(exitCode: 0, stdout: out, stderr: '');
   }
 
   @override

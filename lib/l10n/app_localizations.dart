@@ -905,6 +905,18 @@ abstract class L {
   /// **'delete'**
   String get cachesDeleteTag;
 
+  /// No description provided for @cachesXcodeRuntimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Xcode simulator runtimes (unused)'**
+  String get cachesXcodeRuntimes;
+
+  /// No description provided for @cachesDeviceSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS DeviceSupport (older versions)'**
+  String get cachesDeviceSupport;
+
   /// No description provided for @updateAvailable.
   ///
   /// In en, this message translates to:

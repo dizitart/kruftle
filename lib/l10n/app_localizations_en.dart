@@ -497,6 +497,12 @@ class LEn extends L {
   String get cachesDeleteTag => 'delete';
 
   @override
+  String get cachesXcodeRuntimes => 'Xcode simulator runtimes (unused)';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport (older versions)';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Kruftle $version is available ($size).';
   }

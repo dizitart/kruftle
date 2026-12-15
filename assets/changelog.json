@@ -2,6 +2,13 @@
   "kruftle.changelog": 1,
   "versions": [
     {
+      "version": "0.2.20",
+      "date": "2026-12-15",
+      "added": [
+        "On macOS, Kruftle now offers Xcode simulator runtimes you haven't used in 90 days, removed with Apple's own simctl command, and older iOS, watchOS and tvOS DeviceSupport folders, keeping the newest for each device."
+      ]
+    },
+    {
       "version": "0.2.19",
       "date": "2026-12-13",
       "changed": [

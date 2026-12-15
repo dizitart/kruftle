@@ -145,6 +145,8 @@
   "cachesUsesDelete": "このキャッシュには公式コマンドが無いため、ディレクトリを削除します。",
   "cachesToolNotRunning": "{tool} はインストールされていますが起動していないため、このキャッシュは計測も削除もできません。{tool} を起動してから再計測してください。",
   "cachesDeleteTag": "削除",
+  "cachesXcodeRuntimes": "Xcode シミュレータランタイム（未使用）",
+  "cachesDeviceSupport": "iOS DeviceSupport（古いバージョン）",
 
   "updateAvailable": "Kruftle {version} が利用できます（{size}）。",
   "updateDownloading": "{version} をダウンロード中… {percent}%",

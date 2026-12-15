@@ -145,6 +145,8 @@
   "cachesUsesDelete": "No hay comando oficial para esta caché, así que se elimina el directorio.",
   "cachesToolNotRunning": "{tool} está instalado pero no se está ejecutando, así que esta caché no se puede medir ni vaciar. Inicia {tool} y vuelve a medir.",
   "cachesDeleteTag": "eliminar",
+  "cachesXcodeRuntimes": "Runtimes de simulador de Xcode (sin usar)",
+  "cachesDeviceSupport": "iOS DeviceSupport (versiones antiguas)",
 
   "updateAvailable": "Kruftle {version} está disponible ({size}).",
   "updateDownloading": "Descargando {version}… {percent} %",

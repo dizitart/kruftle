@@ -482,6 +482,12 @@ class LJa extends L {
   String get cachesDeleteTag => '削除';
 
   @override
+  String get cachesXcodeRuntimes => 'Xcode シミュレータランタイム（未使用）';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport（古いバージョン）';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Kruftle $version が利用できます（$size）。';
   }

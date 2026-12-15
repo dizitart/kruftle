@@ -501,6 +501,12 @@ class LEs extends L {
   String get cachesDeleteTag => 'eliminar';
 
   @override
+  String get cachesXcodeRuntimes => 'Runtimes de simulador de Xcode (sin usar)';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport (versiones antiguas)';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Kruftle $version está disponible ($size).';
   }

@@ -173,6 +173,10 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 
 Newest first.
 
+### Session 31 — 2026-12-15
+
+- Crewless action 317: two macOS global caches — unused Xcode simulator runtimes (`simctl runtime list -j`, 90 days by `lastUsedAt`, else all but the newest per platform; deleted one by one with `simctl runtime delete`, re-listed after to report what stayed) and older DeviceSupport folders (newest kept per device model, links never offered). Released as v0.2.20.
+
 ### Session 30 — 2026-12-13
 
 - AppImage update info: `build-packages.sh` now uses `AppImage/appimagetool` (static runtime, no libfuse2) with `-u gh-releases-zsync|…`, and the release publishes `.AppImage.zsync`. Released as v0.2.19; both `.zsync` files published. glibc note left as is: Flutter does not bundle libc.

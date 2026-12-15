@@ -507,6 +507,12 @@ class LRu extends L {
   String get cachesDeleteTag => 'удалить';
 
   @override
+  String get cachesXcodeRuntimes => 'Среды симулятора Xcode (неиспользуемые)';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport (старые версии)';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Доступен Kruftle $version ($size).';
   }

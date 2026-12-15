@@ -478,6 +478,12 @@ class LZh extends L {
   String get cachesDeleteTag => '删除';
 
   @override
+  String get cachesXcodeRuntimes => 'Xcode 模拟器运行时（未使用）';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport（旧版本）';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Kruftle $version 可用（$size）。';
   }

@@ -498,6 +498,12 @@ class LHi extends L {
   String get cachesDeleteTag => 'हटाएँ';
 
   @override
+  String get cachesXcodeRuntimes => 'Xcode सिम्युलेटर रनटाइम (अप्रयुक्त)';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport (पुराने संस्करण)';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Kruftle $version उपलब्ध है ($size)।';
   }

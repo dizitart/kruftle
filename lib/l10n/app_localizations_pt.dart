@@ -499,6 +499,12 @@ class LPt extends L {
   String get cachesDeleteTag => 'excluir';
 
   @override
+  String get cachesXcodeRuntimes => 'Runtimes do simulador do Xcode (sem uso)';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport (versões antigas)';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Kruftle $version está disponível ($size).';
   }

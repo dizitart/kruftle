@@ -500,6 +500,12 @@ class LDe extends L {
   String get cachesDeleteTag => 'löschen';
 
   @override
+  String get cachesXcodeRuntimes => 'Xcode-Simulator-Runtimes (ungenutzt)';
+
+  @override
+  String get cachesDeviceSupport => 'iOS DeviceSupport (ältere Versionen)';
+
+  @override
   String updateAvailable(String version, String size) {
     return 'Kruftle $version ist verfügbar ($size).';
   }

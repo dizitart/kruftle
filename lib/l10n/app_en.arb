@@ -240,6 +240,8 @@
     }
   },
   "cachesDeleteTag": "delete",
+  "cachesXcodeRuntimes": "Xcode simulator runtimes (unused)",
+  "cachesDeviceSupport": "iOS DeviceSupport (older versions)",
 
   "updateAvailable": "Kruftle {version} is available ({size}).",
   "@updateAvailable": {

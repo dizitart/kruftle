@@ -145,6 +145,8 @@
   "cachesUsesDelete": "इस कैश के लिए कोई आधिकारिक कमांड नहीं है, इसलिए डायरेक्टरी हटा दी जाती है।",
   "cachesToolNotRunning": "{tool} इंस्टॉल है पर चल नहीं रहा, इसलिए यह कैश मापा या खाली नहीं किया जा सकता। {tool} शुरू करें, फिर दोबारा मापें।",
   "cachesDeleteTag": "हटाएँ",
+  "cachesXcodeRuntimes": "Xcode सिम्युलेटर रनटाइम (अप्रयुक्त)",
+  "cachesDeviceSupport": "iOS DeviceSupport (पुराने संस्करण)",
 
   "updateAvailable": "Kruftle {version} उपलब्ध है ({size})।",
   "updateDownloading": "{version} डाउनलोड हो रहा है… {percent}%",

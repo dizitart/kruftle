@@ -145,6 +145,8 @@
   "cachesUsesDelete": "此缓存没有官方命令，因此直接删除该目录。",
   "cachesToolNotRunning": "已安装 {tool} 但未运行，因此无法测量或清空此缓存。请启动 {tool}，然后重新测量。",
   "cachesDeleteTag": "删除",
+  "cachesXcodeRuntimes": "Xcode 模拟器运行时（未使用）",
+  "cachesDeviceSupport": "iOS DeviceSupport（旧版本）",
 
   "updateAvailable": "Kruftle {version} 可用（{size}）。",
   "updateDownloading": "正在下载 {version}… {percent}%",

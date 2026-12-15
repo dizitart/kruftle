@@ -162,7 +162,7 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                '\u2022  ${target.cache.displayName} '
+                '\u2022  ${cacheLabel(l, target.cache)} '
                 '(${formatBytes(target.sizeBytes ?? 0)})',
                 style: const TextStyle(fontSize: 13),
               ),
@@ -368,7 +368,7 @@ class _CacheRow extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          target.cache.displayName,
+                          cacheLabel(L.of(context), target.cache),
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -468,3 +468,11 @@ class _CacheRow extends StatelessWidget {
 
 String _capitalised(String s) =>
     s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+
+/// The name shown for a cache. Newer entries have a translated label; the
+/// rest show their registry name, which is also the selection key.
+String cacheLabel(L l, GlobalCache cache) => switch (cache.displayName) {
+  'Xcode simulator runtimes (unused)' => l.cachesXcodeRuntimes,
+  'iOS DeviceSupport (older versions)' => l.cachesDeviceSupport,
+  _ => cache.displayName,
+};
