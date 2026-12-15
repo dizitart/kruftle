@@ -55,7 +55,7 @@ and so on, for 50 toolchains in total.
 ## Install
 
 - **macOS** — `brew install --cask dizitart/tap/kruftle`
-- **Windows** — the `-setup.exe` from [Releases](https://github.com/dizitart/kruftle/releases/latest)
+- **Windows** — [Microsoft Store](https://apps.microsoft.com/detail/9NM110Q0Q5GG?cid=github_readme) (no SmartScreen warning), or the `-setup.exe` from [Releases](https://github.com/dizitart/kruftle/releases/latest)
 - **Linux** — the `.deb` or `.AppImage` from the [latest release](https://github.com/dizitart/kruftle/releases/latest)
 
 Builds are unsigned; see [Installing by hand](#installing-by-hand) for the
@@ -146,10 +146,10 @@ Download the build for your platform from
 - **Linux** — the `.deb`, the `.AppImage` (`chmod +x` it first), or the
   `.tar.gz` unpacked anywhere you can write.
 
-Builds are currently unsigned, so the first launch needs one extra step:
+Direct downloads are currently unsigned, so the first launch needs one extra step:
 
 - **macOS** — `xattr -dr com.apple.quarantine /Applications/Kruftle.app`
-- **Windows** — SmartScreen → *More info* → *Run anyway*
+- **Windows** (the `.exe` only, not the Microsoft Store version) — SmartScreen → *More info* → *Run anyway*
 
 ### Updating
 
