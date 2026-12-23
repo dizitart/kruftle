@@ -173,6 +173,11 @@ flutter test
 flutter run -d macos   # or -d windows, -d linux
 ```
 
+## Also by Dizitart
+
+[Alpona](https://github.com/dizitart/alpona) maps and cleans the whole disk: large files, duplicates, caches and
+what uninstalled apps left behind.
+
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
