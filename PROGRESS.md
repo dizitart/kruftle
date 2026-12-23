@@ -15,7 +15,7 @@ check in §3 to confirm the tree is in the state this document claims.
 | | |
 |---|---|
 | **Current milestone** | **v0.2.15** (untagged): global cache for unavailable Xcode simulators, cleaned only via `xcrun simctl delete unavailable` (probe sizes, never deletes). Previous: v0.2.14 git guard for clean commands |
-| **Last updated** | 2026-12-05 |
+| **Last updated** | 2026-12-23 |
 | **Build green?** | Yes: 701 tests, analyzer clean (`--fatal-infos`), formatter clean |
 | **Repo** | https://github.com/dizitart/kruftle (public, GPL-3.0) |
 | **CI** | Green — analyze/test on Ubuntu, the update tests again on Windows, plus release builds on all three OSs |
@@ -172,6 +172,11 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 ## 4. Session log
 
 Newest first.
+
+### Session 32 — 2026-12-23
+**No app code.** Releases now go to the Microsoft Store by themselves: `release.yml` calls the new
+`microsoft-store.yml` after publishing. It joins the x64 and ARM64 `.msix` into one bundle and submits that with
+`msstore`. Until four secrets exist it only bundles; `packaging/windows/store-listing.md` lists them.
 
 ### Session 31 — 2026-12-15
 

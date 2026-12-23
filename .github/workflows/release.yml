@@ -359,6 +359,14 @@ jobs:
           {"event_type":"kruftle-release","client_payload":{"version":"$VERSION"}}
           JSON
 
+  store:
+    name: Microsoft Store
+    needs: [version, publish]
+    uses: ./.github/workflows/microsoft-store.yml
+    with:
+      tag: v${{ needs.version.outputs.version }}
+    secrets: inherit
+
   # Opens the "Update: Dizitart.Kruftle" PR on microsoft/winget-pkgs from the
   # dizitart fork. komac copies scopes, switches and ProductCode from the last
   # merged manifest, so only URLs and hashes change. Needs WINGET_TOKEN (classic

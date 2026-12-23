@@ -1,0 +1,59 @@
+name: Microsoft Store
+
+# Sends a release to the Microsoft Store. release.yml calls this after it has published one, because a release
+# made with GITHUB_TOKEN starts no other workflow. Needs four secrets, listed in packaging/windows/store-listing.md;
+# without them it only makes the bundle.
+on:
+  workflow_call:
+    inputs:
+      tag: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'Published release, such as v0.2.20', required: true }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: microsoft-store
+
+jobs:
+  submit:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      PRODUCT: 9NM110Q0Q5GG
+      READY: ${{ secrets.AZURE_AD_TENANT_ID != '' && secrets.AZURE_AD_APPLICATION_CLIENT_ID != '' && secrets.AZURE_AD_APPLICATION_SECRET != '' && secrets.SELLER_ID != '' }}
+    steps:
+      # One file for both processors: msstore sends a single file, and a second one would replace the first.
+      - name: Bundle the x64 and Arm packages
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern '*.msix' --dir msix
+          if ($LASTEXITCODE) { exit 1 }
+          if ((Get-ChildItem msix).Count -ne 2) { throw "expected two .msix files in $env:TAG" }
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" |
+              Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+          & $makeappx.FullName bundle /d msix /p "Kruftle-$version.msixbundle" /bv "$version.0"
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v7
+        with: { name: msixbundle, path: '*.msixbundle', if-no-files-found: error }
+
+      - name: Not submitted
+        if: env.READY != 'true'
+        shell: bash
+        run: echo "::notice::Bundled, not submitted. The Store needs the secrets in packaging/windows/store-listing.md."
+      - uses: microsoft/microsoft-store-apppublisher@v1.4
+        if: env.READY == 'true'
+      # Replaces the packages of the last submission and keeps its texts and pictures. Microsoft then reviews it.
+      - name: Submit
+        if: env.READY == 'true'
+        shell: pwsh
+        run: |
+          msstore reconfigure --tenantId '${{ secrets.AZURE_AD_TENANT_ID }}' --sellerId '${{ secrets.SELLER_ID }}' `
+              --clientId '${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}' --clientSecret '${{ secrets.AZURE_AD_APPLICATION_SECRET }}'
+          if ($LASTEXITCODE) { exit 1 }
+          msstore publish (Get-Item *.msixbundle).FullName --appId $env:PRODUCT --replacePackages --uploadTimeout 600
+          if ($LASTEXITCODE) { exit 1 }

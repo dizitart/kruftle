@@ -118,3 +118,20 @@ These terms apply in place of the Microsoft Standard Application License Terms.
 ```
 Dizitart
 ```
+
+## Automatic submission
+
+`.github/workflows/microsoft-store.yml` sends every release to the Store: it joins the x64 and ARM64 `.msix` into one
+bundle, replaces the packages of the last submission, and keeps this listing. Microsoft still reviews each one. It
+only bundles until these secrets exist, for the repository or the organization:
+
+| Secret | Where it comes from |
+|---|---|
+| `AZURE_AD_TENANT_ID` | Microsoft Entra admin centre, Overview: Tenant ID |
+| `AZURE_AD_APPLICATION_CLIENT_ID` | the app registration made for this: Application (client) ID |
+| `AZURE_AD_APPLICATION_SECRET` | the same app registration: Certificates & secrets |
+| `SELLER_ID` | Partner Center, Account settings, Identifiers: Seller ID |
+
+The tenant must be linked in Partner Center (Account settings, Tenants), and the app registration added under
+User management, Microsoft Entra applications, with the role Manager. To send a release again, run the workflow by
+hand with its tag. Do not edit a submission in Partner Center while one made here is in progress.
