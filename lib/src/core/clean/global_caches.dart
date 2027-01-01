@@ -9,6 +9,7 @@ import '../models/clean.dart';
 import '../models/stack.dart';
 import '../scan/sizer.dart';
 import '../scan/toolchain.dart';
+import 'ollama.dart';
 import 'process_runner.dart';
 import 'safety.dart';
 
@@ -34,6 +35,7 @@ class GlobalCache {
     this.sizeProbe,
     this.lister,
     this.commandRunner,
+    this.perModel = false,
   });
 
   final StackId id;
@@ -89,8 +91,12 @@ class GlobalCache {
   /// (one `simctl runtime delete` per runtime). Used instead of [command].
   final CacheCommandRunner? commandRunner;
 
+  /// Ollama's models: the survey returns one [GlobalCacheTarget] per model,
+  /// each picked and removed on its own, never as a group.
+  final bool perModel;
+
   /// Whether this cache may only ever be emptied by its own command.
-  bool get commandOnly => probe != null || sizeProbe != null;
+  bool get commandOnly => probe != null || sizeProbe != null || perModel;
 
   /// Absolute paths that exist on this machine.
   List<String> resolve({String? home, bool? windows}) {
@@ -263,6 +269,20 @@ const List<GlobalCache> kGlobalCaches = [
     command: CleanCommand('docker', ['builder', 'prune', '-f']),
     tool: 'docker',
     sizeProbe: dockerBuildCacheBytes,
+  ),
+  GlobalCache(
+    id: StackId.ollama,
+    displayName: 'Ollama',
+    description:
+        'A local AI model. Models share storage blobs, so Kruftle runs '
+        '"ollama rm" for each model you select and never touches the raw '
+        'files. The space freed can be less than the size shown. A model '
+        'you made yourself cannot be downloaded again.',
+    // No relativePaths on purpose: deleting under ~/.ollama/models by hand
+    // breaks every model that shares a blob.
+    relativePaths: [],
+    tool: 'ollama',
+    perModel: true,
   ),
 ];
 
@@ -627,6 +647,8 @@ class GlobalCacheTarget {
     required this.toolAvailable,
     this.sizeBytes,
     this.toolNotRunning = false,
+    this.model,
+    this.modelsPath,
   });
 
   final GlobalCache cache;
@@ -646,8 +668,20 @@ class GlobalCacheTarget {
   /// [clean] skips it.
   final bool toolNotRunning;
 
+  /// The one model this target stands for, when [GlobalCache.perModel].
+  final String? model;
+
+  /// Where the models are kept, to show and to measure. Deliberately not in
+  /// [paths], which are the folders [GlobalCacheCleaner.clean] may act on.
+  final String? modelsPath;
+
+  /// Tells targets apart: several models share one [cache].
+  String get key =>
+      model == null ? cache.displayName : '${cache.displayName}: $model';
+
   bool get usesCommand =>
-      (cache.command != null || cache.commandRunner != null) && toolAvailable;
+      (cache.command != null || cache.commandRunner != null || model != null) &&
+      toolAvailable;
 
   GlobalCacheTarget withSize(int bytes) => GlobalCacheTarget(
     cache: cache,
@@ -655,6 +689,8 @@ class GlobalCacheTarget {
     toolAvailable: toolAvailable,
     sizeBytes: bytes,
     toolNotRunning: toolNotRunning,
+    model: model,
+    modelsPath: modelsPath,
   );
 }
 
@@ -664,12 +700,16 @@ class GlobalCacheOutcome {
     required this.status,
     required this.bytesFreed,
     this.message,
+    this.model,
   });
 
   final GlobalCache cache;
   final StepStatus status;
   final int bytesFreed;
   final String? message;
+
+  /// The model this is about, when [GlobalCache.perModel].
+  final String? model;
 }
 
 /// The only paths Kruftle will ever remove from the home directory.
@@ -758,6 +798,39 @@ class GlobalCacheCleaner {
           cache.tool == null ||
           await _toolchain.status(cache.tool) == ToolStatus.available;
 
+      if (cache.perModel) {
+        if (!toolAvailable) continue;
+        final (:models, :notRunning) = await listOllamaModels(_runner);
+        if (notRunning) {
+          targets.add(
+            GlobalCacheTarget(
+              cache: cache,
+              paths: const [],
+              toolAvailable: toolAvailable,
+              toolNotRunning: true,
+            ),
+          );
+        }
+        // Shown only when it is there: a Linux service keeps its models under
+        // its own user, and naming an unused folder would mislead.
+        final folder = base == null ? null : ollamaModelsPath(base);
+        final modelsPath = folder != null && Directory(folder).existsSync()
+            ? folder
+            : null;
+        targets.addAll([
+          for (final model in models)
+            GlobalCacheTarget(
+              cache: cache,
+              paths: const [],
+              toolAvailable: toolAvailable,
+              sizeBytes: model.sizeBytes,
+              model: model.name,
+              modelsPath: modelsPath,
+            ),
+        ]);
+        continue;
+      }
+
       if (cache.sizeProbe != null) {
         // No folders to show: the size comes from the tool, and without the
         // tool there is nothing to offer. Installed but not running is worth
@@ -818,7 +891,7 @@ class GlobalCacheCleaner {
 
     return [
       for (final target in targets)
-        if (target.cache.sizeProbe != null)
+        if (target.cache.sizeProbe != null || target.cache.perModel)
           target
         else
           target.withSize(
@@ -837,6 +910,10 @@ class GlobalCacheCleaner {
 
     for (final target in targets) {
       if (target.toolNotRunning) continue;
+      if (target.model != null && target.usesCommand) {
+        outcomes.add(await _removeModel(target));
+        continue;
+      }
       final sizeProbe = target.cache.sizeProbe;
       final before = await _sizer.measureAll(target.paths);
       final beforeBytes = sizeProbe != null
@@ -946,6 +1023,31 @@ class GlobalCacheCleaner {
     }
 
     return outcomes;
+  }
+
+  Future<GlobalCacheOutcome> _removeModel(GlobalCacheTarget target) async {
+    // Shared blobs stay behind, so the listed size can overstate what was
+    // freed. Measure the folder where there is one to measure.
+    final folder = target.modelsPath;
+    final folders = [?folder];
+    final before = (await _sizer.measureAll(folders))[folder];
+    final result = await removeOllamaModel(_runner, target.model!, stepTimeout);
+    final after = await _sizer.measureAll(folders);
+    return GlobalCacheOutcome(
+      cache: target.cache,
+      model: target.model,
+      status: result.timedOut
+          ? StepStatus.timedOut
+          : result.succeeded
+          ? StepStatus.success
+          : StepStatus.failed,
+      bytesFreed: !result.succeeded
+          ? 0
+          : before == null
+          ? target.sizeBytes ?? 0
+          : _freed(before, after),
+      message: result.message,
+    );
   }
 
   int _freed(int before, Map<String, int> after) {

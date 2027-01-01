@@ -498,7 +498,9 @@ class Updater {
       );
     }
 
-    if (result.exitCode != 0) {
+    // Some curl builds (8.14.1 on macOS 27) exit 0 after a failed --retry, so
+    // the missing file has to count as a failure too.
+    if (result.exitCode != 0 || !into.existsSync()) {
       throw UpdateFailure(
         'The download server could not be verified (${cause.message}), and '
         'the system downloader failed too: ${result.stderr}',

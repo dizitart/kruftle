@@ -2,6 +2,19 @@
   "kruftle.changelog": 1,
   "versions": [
     {
+      "version": "0.2.21",
+      "date": "2027-01-01",
+      "added": [
+        "Global caches now lists your local Ollama models, each with its own checkbox. Kruftle removes the ones you pick with Ollama's own rm command and never touches its raw files.",
+        "Foundry projects (foundry.toml) are cleaned with forge clean.",
+        "AWS CDK projects (cdk.json): the cdk.out folder can be cleaned.",
+        "Pixi projects (pixi.toml): installed environments can be removed, only if you turn on dependencies."
+      ],
+      "fixed": [
+        "The Global caches screen now keeps the result of a cleanup visible, including anything that could not be removed and why."
+      ]
+    },
+    {
       "version": "0.2.20",
       "date": "2026-12-15",
       "added": [

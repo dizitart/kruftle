@@ -60,10 +60,16 @@ enum StackId {
   purescript,
   latex,
   jupyter,
+  foundry,
+  cdk,
+  pixi,
 
   /// Docker's build cache. A global cache only, never a project stack: the
   /// files live inside Docker's VM and are emptied by `docker builder prune`.
   docker,
+
+  /// Ollama's models. A global cache only, removed with `ollama rm`.
+  ollama,
 
   /// Every user-defined profile. Profiles are told apart by display name, not
   /// by id — see `core/profiles/profile.dart`. Nothing downstream keys off

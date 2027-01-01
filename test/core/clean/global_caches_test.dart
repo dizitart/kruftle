@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kruftle/src/core/clean/global_caches.dart';
+import 'package:kruftle/src/core/clean/ollama.dart';
 import 'package:kruftle/src/core/clean/process_runner.dart';
 import 'package:kruftle/src/core/clean/safety.dart';
 import 'package:kruftle/src/core/models/clean.dart';
@@ -798,6 +799,231 @@ ${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
     });
   });
 
+  group('Ollama models', () {
+    const header =
+        'NAME                 ID              SIZE      MODIFIED     \n';
+    const llama =
+        'llama3.2:3b          a80c4f17acd5    2.0 GB    3 months ago    \n';
+    const gemma =
+        'gemma4:latest        c6eb396dbd59    9.6 GB    9 months ago    \n';
+    const rmLlama = CleanCommand('ollama', ['rm', 'llama3.2:3b']);
+
+    ToolchainProbe withOllama() {
+      final bin = Directory(p.join(home.path, 'bin'))..createSync();
+      File(p.join(bin.path, 'ollama')).createSync();
+      return ToolchainProbe(environment: {'PATH': bin.path}, windows: false);
+    }
+
+    GlobalCacheCleaner cleanerWith(
+      ProcessRunner runner, {
+      ToolchainProbe? toolchain,
+    }) => GlobalCacheCleaner(
+      runner: runner,
+      toolchain: toolchain ?? withOllama(),
+      sizer: Sizer(mode: SizeMode.apparent),
+      registry: [cacheNamed('Ollama')],
+    );
+
+    Future<List<GlobalCacheTarget>> survey(GlobalCacheCleaner cleaner) =>
+        cleaner.survey(home: home.path, windows: false, macOS: false);
+
+    group('parser', () {
+      test('reads name, id, size and modified', () {
+        expect(parseOllamaList('$header$llama'), [
+          (
+            name: 'llama3.2:3b',
+            id: 'a80c4f17acd5',
+            sizeBytes: 2000000000,
+            modified: '3 months ago',
+          ),
+        ]);
+      });
+
+      test('reads B, KB, MB, GB and TB as decimal units', () {
+        int size(String text) =>
+            parseOllamaList('m:1  a80c4f17acd5  $text  2 days ago')
+                .single
+                .sizeBytes;
+        expect(size('512 B'), 512);
+        expect(size('20.5 KB'), 20500);
+        expect(size('274 MB'), 274000000);
+        expect(size('4.7 GB'), 4700000000);
+        expect(size('1.2 TB'), 1200000000000);
+      });
+
+      test('ignores the header, blank lines and Windows line ends', () {
+        expect(parseOllamaList(header), isEmpty);
+        expect(parseOllamaList(''), isEmpty);
+        expect(
+          parseOllamaList('$header\n$llama\n  \n'.replaceAll('\n', '\r\n')),
+          hasLength(1),
+        );
+      });
+
+      test('drops malformed rows', () {
+        for (final row in [
+          'llama3.2:3b',
+          'llama3.2:3b  a80c4f17acd5',
+          'llama3.2:3b  not-an-id  2.0 GB  now',
+          'llama3.2:3b  a80c4f17acd5  lots  now',
+          'llama3.2:3b  a80c4f17acd5  2.0 XB  now',
+          'cloud:120b   a80c4f17acd5  -       now',
+        ]) {
+          expect(parseOllamaList(row), isEmpty, reason: row);
+        }
+      });
+
+      test('drops unsafe names', () {
+        for (final name in [
+          '-f',
+          '--all',
+          'two words',
+          '../blobs',
+          'a/b',
+          r'a\b',
+          'a;b',
+          'a|b',
+          'a&b',
+          r'a$b',
+          'a`b',
+          'a*',
+          '%PATH%',
+          'a"b',
+        ]) {
+          expect(isSafeOllamaName(name), isFalse, reason: name);
+          expect(
+            parseOllamaList('$name  a80c4f17acd5  2.0 GB  now'),
+            isEmpty,
+            reason: name,
+          );
+        }
+      });
+    });
+
+    test('the models folder follows OLLAMA_MODELS, else the home folder', () {
+      expect(
+        ollamaModelsPath('/home/dev', environment: {'OLLAMA_MODELS': '/big'}),
+        '/big',
+      );
+      expect(
+        ollamaModelsPath('/home/dev', environment: {}),
+        p.join('/home/dev', '.ollama', 'models'),
+      );
+    });
+
+    test('each model is a target of its own', () async {
+      final runner = _RecordingRunner(
+        stdoutFor: {kListOllamaModels: '$header$llama$gemma'},
+      );
+      final cleaner = cleanerWith(runner);
+      final targets = await cleaner.measure(await survey(cleaner));
+      expect(targets.map((t) => t.model), ['llama3.2:3b', 'gemma4:latest']);
+      expect(targets.map((t) => t.sizeBytes), [2000000000, 9600000000]);
+      expect(targets.map((t) => t.key).toSet(), hasLength(2));
+      expect(targets.every((t) => t.paths.isEmpty), isTrue);
+    });
+
+    test('warns, and never cleans, when Ollama is not running', () async {
+      final runner = _RecordingRunner(failing: {kListOllamaModels});
+      final cleaner = cleanerWith(runner);
+      final targets = await survey(cleaner);
+      expect(targets.single.toolNotRunning, isTrue);
+      expect(targets.single.model, isNull);
+      expect(await cleaner.clean(targets, home: home.path), isEmpty);
+      expect(runner.commands, [kListOllamaModels]);
+    });
+
+    test('running with no models offers nothing', () async {
+      final runner = _RecordingRunner(stdoutFor: {kListOllamaModels: header});
+      expect(await survey(cleanerWith(runner)), isEmpty);
+    });
+
+    test('is hidden, and never asked, when ollama is not installed', () async {
+      final runner = _RecordingRunner();
+      final targets = await survey(
+        cleanerWith(
+          runner,
+          toolchain: ToolchainProbe(environment: {'PATH': ''}, windows: false),
+        ),
+      );
+      expect(targets, isEmpty);
+      expect(runner.commands, isEmpty);
+    });
+
+    test('removes only the chosen model, then lists again', () async {
+      final runner = _SequenceRunner([
+        '$header$llama$gemma',
+        '',
+        '$header$gemma',
+      ]);
+      final cleaner = cleanerWith(runner);
+      final targets = await survey(cleaner);
+      final outcomes = await cleaner.clean([targets.first], home: home.path);
+      expect(runner.commands, [kListOllamaModels, rmLlama, kListOllamaModels]);
+      expect(outcomes.single.status, StepStatus.success);
+      expect(outcomes.single.model, 'llama3.2:3b');
+    });
+
+    test('reports a model that is still there, with the error', () async {
+      final runner = _RecordingRunner(
+        stdoutFor: {kListOllamaModels: '$header$llama'},
+        failing: {rmLlama},
+        stderr: 'permission denied',
+      );
+      final cleaner = cleanerWith(runner);
+      final outcome = (await cleaner.clean(
+        await survey(cleaner),
+        home: home.path,
+      )).single;
+      expect(outcome.status, StepStatus.failed);
+      expect(outcome.bytesFreed, 0);
+      expect(outcome.message, contains('Still installed: llama3.2:3b'));
+      expect(outcome.message, contains('permission denied'));
+    });
+
+    test('claims nothing when the models cannot be listed again', () async {
+      final result = await removeOllamaModel(
+        _RecordingRunner(failing: {kListOllamaModels}),
+        'llama3.2:3b',
+        const Duration(seconds: 1),
+      );
+      expect(result.succeeded, isFalse);
+      expect(result.message, contains('Could not confirm'));
+    });
+
+    test('an unsafe name never reaches the command line', () async {
+      final runner = _RecordingRunner();
+      final result = await removeOllamaModel(
+        runner,
+        '--all',
+        const Duration(seconds: 1),
+      );
+      expect(result.succeeded, isFalse);
+      expect(runner.commands, isEmpty);
+    });
+
+    test('the delete gate never permits anything under .ollama', () {
+      for (final relative in [
+        '.ollama',
+        '.ollama/models',
+        '.ollama/models/blobs',
+        '.ollama/models/manifests',
+      ]) {
+        final dir = Directory(p.joinAll([home.path, ...relative.split('/')]))
+          ..createSync(recursive: true);
+        for (final windows in [true, false]) {
+          expect(
+            checkGlobalCacheTarget(dir.path, home: home.path, windows: windows),
+            SafetyViolation.notAllowListed,
+            reason: relative,
+          );
+        }
+      }
+      expect(cacheNamed('Ollama').commandOnly, isTrue);
+      expect(cacheNamed('Ollama').resolve(home: home.path), isEmpty);
+    });
+  });
+
   group('registry invariants', () {
     test('Go is cleaned by its own command, never by deletion', () {
       // Go marks everything in the module cache read-only on purpose, so a
@@ -812,7 +1038,8 @@ ${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
         // A probed cache names its folders at run time instead.
         if (cache.probe == null &&
             cache.sizeProbe == null &&
-            cache.lister == null) {
+            cache.lister == null &&
+            !cache.perModel) {
           expect(cache.relativePaths, isNotEmpty, reason: cache.displayName);
         }
       }
@@ -857,13 +1084,20 @@ ${udids.map((u) => '      {"udid" : "$u", "isAvailable" : false, '
 
 /// Records invocations instead of running anything.
 class _RecordingRunner implements ProcessRunner {
-  _RecordingRunner({this.stdoutFor = const {}, this.failing = const {}});
+  _RecordingRunner({
+    this.stdoutFor = const {},
+    this.failing = const {},
+    this.stderr = '',
+  });
 
   /// Canned output per command; anything else prints nothing.
   final Map<CleanCommand, String> stdoutFor;
 
   /// Commands that exit non-zero, as `docker` does with its daemon down.
   final Set<CleanCommand> failing;
+
+  /// What the [failing] commands print to stderr.
+  final String stderr;
   final commands = <CleanCommand>[];
 
   @override
@@ -876,7 +1110,7 @@ class _RecordingRunner implements ProcessRunner {
     return ProcessOutcome(
       exitCode: failing.contains(command) ? 1 : 0,
       stdout: stdoutFor[command] ?? '',
-      stderr: '',
+      stderr: failing.contains(command) ? stderr : '',
     );
   }
 

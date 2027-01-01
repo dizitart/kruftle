@@ -256,3 +256,38 @@ const jupyterStack = StackDefinition(
 
 bool _hasNotebook(DirListing listing) =>
     listing.files.any((f) => f.endsWith('.ipynb'));
+
+const foundryStack = StackDefinition(
+  id: StackId.foundry,
+  displayName: 'Foundry',
+  markers: {'foundry.toml'},
+  tool: ToolProbe(binary: 'forge', installUrl: 'https://getfoundry.sh/'),
+  cleanCommand: CleanCommand('forge', ['clean']),
+  // `broadcast/` stays off the list: it records real deployments.
+  artifacts: [ArtifactPath('out'), ArtifactPath('cache')],
+  priority: 20,
+);
+
+const cdkStack = StackDefinition(
+  id: StackId.cdk,
+  displayName: 'AWS CDK',
+  markers: {'cdk.json'},
+  // No clean command exists; `cdk synth` writes this folder again.
+  artifacts: [ArtifactPath('cdk.out')],
+  priority: 15,
+);
+
+const pixiStack = StackDefinition(
+  id: StackId.pixi,
+  displayName: 'Pixi',
+  markers: {'pixi.toml'},
+  // `pixi clean` exists but is not used: the planner runs a clean command
+  // without asking, and these are installed environments, so they need the
+  // dependencies opt-in. `.pixi` itself is not listed because it can hold
+  // the user's own `config.toml`, which `pixi clean` keeps too.
+  artifacts: [
+    ArtifactPath('.pixi/envs', risk: CleanRisk.dependencies),
+    ArtifactPath('.pixi/solve-group-envs', risk: CleanRisk.dependencies),
+  ],
+  priority: 15,
+);

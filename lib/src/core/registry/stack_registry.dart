@@ -70,6 +70,9 @@ const List<StackDefinition> kStacks = [
   purescriptStack,
   latexStack,
   jupyterStack,
+  foundryStack,
+  cdkStack,
+  pixiStack,
 ];
 
 /// Looks up stack definitions and matches directories against them.

@@ -14,8 +14,8 @@ check in §3 to confirm the tree is in the state this document claims.
 
 | | |
 |---|---|
-| **Current milestone** | **v0.2.15** (untagged): global cache for unavailable Xcode simulators, cleaned only via `xcrun simctl delete unavailable` (probe sizes, never deletes). Previous: v0.2.14 git guard for clean commands |
-| **Last updated** | 2026-12-23 |
+| **Current milestone** | **v0.2.21**: Ollama models one by one in Global caches; Foundry, AWS CDK and Pixi stacks (53 in all) |
+| **Last updated** | 2027-01-01 |
 | **Build green?** | Yes: 701 tests, analyzer clean (`--fatal-infos`), formatter clean |
 | **Repo** | https://github.com/dizitart/kruftle (public, GPL-3.0) |
 | **CI** | Green — analyze/test on Ubuntu, the update tests again on Windows, plus release builds on all three OSs |
@@ -172,6 +172,14 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 ## 4. Session log
 
 Newest first.
+
+### Session 33 — 2027-01-01
+
+- Ollama models in Global caches (idea #62, v1). New `StackId.ollama` (global cache only), `core/clean/ollama.dart`, `GlobalCache.perModel`: the survey gives one target per model, removed with `ollama rm <name>` and re-listed after. `modelsPath` is for showing and measuring only, never in `paths`, so the delete gate can't permit it. Names with a `/` (`user/model`, `hf.co/...`) are dropped by the safe-name rule, so those models are not offered.
+- Issues #30 Foundry, #31 AWS CDK, #32 Pixi. **Decision**: `pixi clean` is not used. The planner runs a clean command without an opt-in, and Pixi's output is installed environments. Only `.pixi/envs` and `.pixi/solve-group-envs` are listed, because `.pixi/config.toml` can be the user's.
+- The caches page cleared its result banner right after every clean. It now stays and lists failures.
+- macOS 27's curl 8.14.1 exits 0 after a failed `--retry`; the updater now also treats a missing file as a failed download.
+- Released as v0.2.21. **Open [H]**: the four Microsoft Store secrets in `packaging/windows/store-listing.md`; then run `microsoft-store.yml` with the tag. The live Store version is 0.2.18.
 
 ### Session 32 — 2026-12-23
 **No app code.** Releases now go to the Microsoft Store by themselves: `release.yml` calls the new

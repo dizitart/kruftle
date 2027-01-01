@@ -90,6 +90,9 @@ void main() {
       ('latexmk project', {'thesis.tex', 'latexmkrc'}, {}, {StackId.latex}),
       ('latexmk dotfile', {'paper.tex', '.latexmkrc'}, {}, {StackId.latex}),
       ('jupyter notebooks', {'analysis.ipynb'}, {}, {StackId.jupyter}),
+      ('foundry project', {'foundry.toml'}, {}, {StackId.foundry}),
+      ('aws cdk app', {'cdk.json'}, {}, {StackId.cdk}),
+      ('pixi workspace', {'pixi.toml'}, {}, {StackId.pixi}),
     ];
 
     for (final (name, files, dirs, expected) in cases) {
@@ -188,6 +191,39 @@ void main() {
           .artifacts
           .map((a) => a.relative);
       expect(relatives, ['.ipynb_checkpoints']);
+    });
+
+    test('out/ and cache/ alone do not make a Foundry project', () {
+      expect(registry.detect(listing(dirs: {'out', 'cache'})), isEmpty);
+    });
+
+    test('Foundry is cleaned with forge clean, and broadcast/ is kept', () {
+      final foundry = registry.byId(StackId.foundry)!;
+      expect(foundry.cleanCommand, const CleanCommand('forge', ['clean']));
+      expect(foundry.artifacts.map((a) => a.relative), ['out', 'cache']);
+    });
+
+    test('a CDK app with a package.json is both CDK and Node', () {
+      final app = listing(files: {'cdk.json', 'package.json'});
+      final ids = registry.detect(app).map((s) => s.id).toSet();
+      expect(ids, {StackId.cdk, StackId.node});
+      final cdk = registry.byId(StackId.cdk)!;
+      expect(cdk.commandFor(app), isNull);
+      expect(cdk.artifacts.map((a) => a.relative), ['cdk.out']);
+    });
+
+    test('Pixi environments are opt-in, and .pixi/config.toml is kept', () {
+      // The planner runs a clean command without asking for an opt-in, so
+      // `pixi clean` must not be wired up as one.
+      final pixi = registry.byId(StackId.pixi)!;
+      expect(pixi.commandFor(listing(files: {'pixi.toml'})), isNull);
+      expect(pixi.artifacts.map((a) => a.risk).toSet(), {
+        CleanRisk.dependencies,
+      });
+      expect(pixi.artifacts.map((a) => a.relative), [
+        '.pixi/envs',
+        '.pixi/solve-group-envs',
+      ]);
     });
 
     test('a bare Project.toml is not assumed to be Julia', () {
@@ -375,7 +411,7 @@ void main() {
         // whatever profiles the user has written, which are merged in at
         // runtime by `StackRegistry.withCustom`. `docker` is a global cache
         // only (see global_caches.dart), never something found in a project.
-        {StackId.custom, StackId.docker},
+        {StackId.custom, StackId.docker, StackId.ollama},
         reason: 'an enum value without a definition can never be detected',
       );
     });
@@ -483,6 +519,9 @@ void main() {
         StackId.purescript,
         StackId.latex,
         StackId.jupyter,
+        StackId.foundry,
+        StackId.cdk,
+        StackId.pixi,
       };
       expect(promised.difference(kStacks.map((s) => s.id).toSet()), isEmpty);
     });

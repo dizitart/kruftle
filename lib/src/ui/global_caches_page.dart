@@ -17,7 +17,10 @@ import 'widgets/common.dart';
 /// decision from cleaning one project's build output, so it gets its own
 /// screen, its own survey and its own confirmation.
 class GlobalCachesPage extends ConsumerStatefulWidget {
-  const GlobalCachesPage({super.key});
+  const GlobalCachesPage({super.key, this.cleaner});
+
+  /// Replaced in tests; the real one surveys the user's home directory.
+  final GlobalCacheCleaner? cleaner;
 
   @override
   ConsumerState<GlobalCachesPage> createState() => _GlobalCachesPageState();
@@ -58,7 +61,7 @@ List<GlobalCacheTarget> orderCaches(
 }
 
 class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
-  final _cleaner = GlobalCacheCleaner();
+  late final _cleaner = widget.cleaner ?? GlobalCacheCleaner();
 
   List<GlobalCacheTarget> _targets = const [];
   final _selected = <String>{};
@@ -79,10 +82,7 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
   }
 
   Future<void> _survey() async {
-    setState(() {
-      _loading = true;
-      _outcomes = null;
-    });
+    setState(() => _loading = true);
 
     final found = await _cleaner.survey();
     if (!mounted) return;
@@ -98,13 +98,11 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
   }
 
   int get _selectedBytes => _targets
-      .where((t) => _selected.contains(t.cache.displayName))
+      .where((t) => _selected.contains(t.key))
       .fold(0, (sum, t) => sum + (t.sizeBytes ?? 0));
 
   Future<void> _clean() async {
-    final chosen = _targets
-        .where((t) => _selected.contains(t.cache.displayName))
-        .toList();
+    final chosen = _targets.where((t) => _selected.contains(t.key)).toList();
     if (chosen.isEmpty) return;
 
     final confirmed = await showDialog<bool>(
@@ -116,7 +114,7 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
     setState(() => _running = true);
     final log = ref.read(activityLogProvider);
     log.info('Global cache cleanup started', {
-      'caches': chosen.map((t) => t.cache.displayName).toList(),
+      'caches': chosen.map((t) => t.key).toList(),
     });
 
     final outcomes = await _cleaner.clean(chosen);
@@ -126,6 +124,7 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
         'Global cache ${outcome.status.name}',
         {
           'cache': outcome.cache.displayName,
+          'model': ?outcome.model,
           'freedBytes': outcome.bytesFreed,
           if (outcome.message != null) 'detail': outcome.message,
         },
@@ -162,9 +161,22 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                '\u2022  ${cacheLabel(l, target.cache)} '
+                '\u2022  ${cacheLabel(l, target.cache, target.model)} '
                 '(${formatBytes(target.sizeBytes ?? 0)})',
                 style: const TextStyle(fontSize: 13),
+              ),
+            ),
+          // A model may be the user's own work, so say again what it costs.
+          if (chosen.where((t) => t.model != null).firstOrNull case final t?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                t.cache.description,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  color: context.warn,
+                ),
               ),
             ),
         ],
@@ -187,6 +199,8 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
     final l = L.of(context);
     final outcomes = _outcomes;
     final freed = outcomes?.fold(0, (int sum, o) => sum + o.bytesFreed) ?? 0;
+    final succeeded =
+        outcomes?.where((o) => o.status == StepStatus.success).length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -211,7 +225,12 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
             ),
           const SizedBox(width: 10),
           IconButton(
-            onPressed: _loading || _running ? null : _survey,
+            onPressed: _loading || _running
+                ? null
+                : () {
+                    _outcomes = null;
+                    _survey();
+                  },
             icon: const Icon(Icons.refresh_rounded, size: 18),
             tooltip: l.cachesRemeasure,
           ),
@@ -232,14 +251,28 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
                       ),
                       if (outcomes != null) ...[
                         const SizedBox(height: 12),
-                        NoticeBanner(
-                          message: l.cachesFreed(
-                            formatBytes(freed),
-                            outcomes.length,
+                        if (succeeded > 0)
+                          NoticeBanner(
+                            message: l.cachesFreed(
+                              formatBytes(freed),
+                              succeeded,
+                            ),
+                            icon: Icons.check_circle_outline_rounded,
+                            color: context.freed,
                           ),
-                          icon: Icons.check_circle_outline_rounded,
-                          color: context.freed,
-                        ),
+                        for (final outcome in outcomes)
+                          if (outcome.status != StepStatus.success)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: NoticeBanner(
+                                message: [
+                                  cacheLabel(l, outcome.cache, outcome.model),
+                                  outcome.message ?? outcome.status.name,
+                                ].join('\n'),
+                                icon: Icons.warning_amber_rounded,
+                                color: context.warn,
+                              ),
+                            ),
                       ],
                       const SizedBox(height: 18),
                       if (_targets.isEmpty)
@@ -258,11 +291,9 @@ class _GlobalCachesPageState extends ConsumerState<GlobalCachesPage> {
                       for (final target in _ordered)
                         _CacheRow(
                           target: target,
-                          selected: _selected.contains(
-                            target.cache.displayName,
-                          ),
+                          selected: _selected.contains(target.key),
                           onToggle: () => setState(() {
-                            final key = target.cache.displayName;
+                            final key = target.key;
                             _selected.contains(key)
                                 ? _selected.remove(key)
                                 : _selected.add(key);
@@ -367,17 +398,24 @@ class _CacheRow extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          cacheLabel(L.of(context), target.cache),
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
+                        Flexible(
+                          child: Text(
+                            cacheLabel(
+                              L.of(context),
+                              target.cache,
+                              target.model,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        if (target.usesCommand)
+                        if (target.usesCommand || target.cache.commandOnly)
                           Tag(
-                            '${target.cache.command}',
+                            '${target.cache.command ?? target.cache.tool}',
                             color: context.freed,
                             icon: Icons.terminal_rounded,
                             tooltip: L.of(context).cachesUsesCommand,
@@ -430,7 +468,8 @@ class _CacheRow extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 6),
-                    for (final path in target.paths) PathText(path, size: 10.5),
+                    for (final path in [...target.paths, ?target.modelsPath])
+                      PathText(path, size: 10.5),
                   ],
                 ),
               ),
@@ -471,8 +510,10 @@ String _capitalised(String s) =>
 
 /// The name shown for a cache. Newer entries have a translated label; the
 /// rest show their registry name, which is also the selection key.
-String cacheLabel(L l, GlobalCache cache) => switch (cache.displayName) {
-  'Xcode simulator runtimes (unused)' => l.cachesXcodeRuntimes,
-  'iOS DeviceSupport (older versions)' => l.cachesDeviceSupport,
-  _ => cache.displayName,
-};
+String cacheLabel(L l, GlobalCache cache, [String? model]) =>
+    switch (cache.displayName) {
+      final name when model != null => '$name: $model',
+      'Xcode simulator runtimes (unused)' => l.cachesXcodeRuntimes,
+      'iOS DeviceSupport (older versions)' => l.cachesDeviceSupport,
+      _ => cache.displayName,
+    };
