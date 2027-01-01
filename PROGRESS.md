@@ -179,7 +179,7 @@ Newest first.
 - Issues #30 Foundry, #31 AWS CDK, #32 Pixi. **Decision**: `pixi clean` is not used. The planner runs a clean command without an opt-in, and Pixi's output is installed environments. Only `.pixi/envs` and `.pixi/solve-group-envs` are listed, because `.pixi/config.toml` can be the user's.
 - The caches page cleared its result banner right after every clean. It now stays and lists failures.
 - macOS 27's curl 8.14.1 exits 0 after a failed `--retry`; the updater now also treats a missing file as a failed download.
-- Released as v0.2.21. **Open [H]**: the four Microsoft Store secrets in `packaging/windows/store-listing.md`; then run `microsoft-store.yml` with the tag. The live Store version is 0.2.18.
+- Released as v0.2.21. The four Microsoft Store secrets are set at organization level (the client secret expires, so renew it). First automatic Store submission: 0.2.21, run 53176206214, committed and waiting for Microsoft's review. **Open [H]**: `WINGET_TOKEN` needs the `workflow` scope, or the winget job fails whenever the fork is behind on workflow files (fix by hand: `gh repo sync dizitart/winget-pkgs`, then re-run the job).
 
 ### Session 32 — 2026-12-23
 **No app code.** Releases now go to the Microsoft Store by themselves: `release.yml` calls the new

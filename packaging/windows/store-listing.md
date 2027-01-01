@@ -130,7 +130,7 @@ only bundles until these secrets exist, for the repository or the organization:
 | `AZURE_AD_TENANT_ID` | Microsoft Entra admin centre, Overview: Tenant ID |
 | `AZURE_AD_APPLICATION_CLIENT_ID` | the app registration made for this: Application (client) ID |
 | `AZURE_AD_APPLICATION_SECRET` | the same app registration: Certificates & secrets |
-| `SELLER_ID` | Partner Center, Account settings, Identifiers: Seller ID |
+| `SELLER_ID` | Partner Center, Account settings, Legal info: Seller ID (a plain number) |
 
 The tenant must be linked in Partner Center (Account settings, Tenants), and the app registration added under
 User management, Microsoft Entra applications, with the role Manager. To send a release again, run the workflow by
