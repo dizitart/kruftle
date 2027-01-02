@@ -30,6 +30,10 @@
        src="tool/demo/kruftle-demo.gif" width="900">
 </p>
 
+<p align="center">
+  ▶ <a href="https://www.youtube.com/watch?v=VEvrAS7VsHo"><strong>Watch the video tutorial</strong></a> (4 minutes, on YouTube)
+</p>
+
 A developer machine accumulates build output the way a workshop accumulates
 sawdust. A `target/` here, a `node_modules/` there, a `build/` in every Flutter
 app — none of it precious, all of it invisible, and collectively tens of

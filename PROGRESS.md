@@ -173,6 +173,13 @@ gh release delete v0.2.7-rc.1 --repo dizitart/kruftle --yes --cleanup-tag
 
 Newest first.
 
+### Session 34 — 2027-01-02
+
+**Landed**: the YouTube tutorial (https://www.youtube.com/watch?v=VEvrAS7VsHo)
+is linked from the README and, in kruftle-site, from the landing page, the
+manual and `llms.txt`. The site's CSP allows no frames or remote images, so the
+landing page uses a self-hosted poster that links out, not an embed.
+
 ### Session 33 — 2027-01-01
 
 - Ollama models in Global caches (idea #62, v1). New `StackId.ollama` (global cache only), `core/clean/ollama.dart`, `GlobalCache.perModel`: the survey gives one target per model, removed with `ollama rm <name>` and re-listed after. `modelsPath` is for showing and measuring only, never in `paths`, so the delete gate can't permit it. Names with a `/` (`user/model`, `hf.co/...`) are dropped by the safe-name rule, so those models are not offered.
