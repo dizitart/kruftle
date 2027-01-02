@@ -6,7 +6,7 @@ Copy each block into the matching Partner Center field.
 *(≤270 characters)*
 
 ```
-Kruftle finds every project on your disk — Rust, Node, Flutter, Gradle, Go and 37 more — and reclaims the space their build output takes, by running each toolchain's own clean command. Dry run first, git-tracked files skipped, never a blind rm -rf.
+Kruftle finds every project on your disk — Rust, Node, Flutter, Gradle, Go and 48 more — and reclaims the space their build output takes, by running each toolchain's own clean command. Dry run first, git-tracked files skipped, never a blind rm -rf.
 ```
 
 ## Description
@@ -15,7 +15,7 @@ Kruftle finds every project on your disk — Rust, Node, Flutter, Gradle, Go and
 ```
 A developer machine accumulates build output the way a workshop accumulates sawdust. A target/ here, a node_modules/ there, a build/ in every Flutter app — none of it precious, all of it invisible, and collectively tens of gigabytes.
 
-Kruftle scans a directory, works out what every project underneath it is built with, and reclaims that space by running each toolchain's own clean command — cargo clean for Rust, flutter clean for Flutter, ./gradlew clean for Gradle, go clean for Go, dotnet clean for .NET, and so on across 42 toolchains in total.
+Kruftle scans a directory, works out what every project underneath it is built with, and reclaims that space by running each toolchain's own clean command — cargo clean for Rust, flutter clean for Flutter, ./gradlew clean for Gradle, go clean for Go, dotnet clean for .NET, and so on across 53 toolchains in total.
 
 WHY THE TOOL'S OWN COMMAND
 
@@ -44,16 +44,18 @@ Disk cleanup tools get one chance to earn trust. Kruftle:
 
 SUPPORTED TOOLCHAINS
 
-42 toolchains, detected by marker file and cleaned with that toolchain's own command:
+53 toolchains, detected by marker file and cleaned with that toolchain's own command:
 
 Systems — Rust, Go, Zig, Nim, Crystal, D, Fortran, Ada
 Native / C++ — CMake, Make, Bazel, Meson, Ninja, Autotools, Conan, vcpkg, PlatformIO
 JVM & .NET — Maven, Gradle, sbt, Clojure, .NET
 Dart — Flutter, Dart
-Apple — Xcode, Swift Package
-Web & scripting — Node.js, Deno, PHP/Composer, Python, Ruby, Perl
-Functional — Haskell, Cabal, Erlang, Elixir, OCaml, Gleam
-Data & infra — Julia, R, Terraform, Unity
+Apple — Xcode, Swift Package, CocoaPods
+Web & scripting — Node.js, Turborepo / Nx, Deno, PHP/Composer, Python, Ruby, Perl, Pixi
+Functional — Haskell, Cabal, Erlang, Elixir, OCaml, Gleam, Elm, PureScript
+Data & infra — Julia, R, Terraform, Unity, Godot, Unreal Engine, Jupyter, LaTeX, Foundry, AWS CDK
+
+Global caches — also offered, each with its own tool's command: Docker build cache (docker builder prune, images, containers and volumes left alone) and local Ollama models, removed one by one with ollama rm for each model you select, never by deleting raw files.
 
 Kruftle is free software (GPL-3.0-or-later) and its source is public. Full manual and toolchain list: kruftle.dizitart.com
 ```

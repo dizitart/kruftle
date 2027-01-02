@@ -1,0 +1,43 @@
+=== YOUTUBE UPLOAD METADATA — KRUFTLE COMPLETE TUTORIAL (TASK #353) ===
+
+Video File:
+/Volumes/External/codebase/kruftle/youtube/kruftle-complete-tutorial-1080p.mp4
+Format: 1920x1080 (1080p), 30 fps, H.264 High Profile + AAC stereo (-14 LUFS)
+Duration: 4:12
+Upload Settings: Normal video (NOT a Short), Public, Not made for kids, Channel: Dizitart
+
+--- TITLE (Primary) ---
+Developer Mac out of space? Find the build folders hiding in your projects (free tool)
+
+--- ALT TITLE (Xcode Search Angle) ---
+Xcode projects eating your Mac storage? Clean build folders and old simulators safely
+
+--- DESCRIPTION ---
+My projects folder had 21.5 GiB of build output sitting in old repos: target/ folders, build/ folders, node_modules, and .gradle caches — and Kruftle reclaimed 18.4 GiB in under two minutes without deleting anything git tracks.
+
+Kruftle is a free, open-source (GPL-3.0) desktop app I built for macOS, Windows, and Linux. It scans a folder, detects what every project (including nested subprojects) is built with across 50 toolchains, and runs each toolchain's own clean command (cargo clean, flutter clean, mvn clean, ./gradlew clean, go clean, dotnet clean, and more). It always lets you review and dry-run first before anything is deleted.
+
+Download (Mac, Windows, Linux): https://kruftle.dizitart.com/?utm_source=youtube&utm_medium=video&utm_campaign=tutorial
+Source on GitHub: https://github.com/dizitart/kruftle
+Mac (Homebrew): brew install --cask dizitart/tap/kruftle
+Windows: Microsoft Store or -setup.exe from GitHub Releases
+
+Chapters:
+0:00 How much space build folders take & why rm -rf is risky
+0:33 50 toolchains & fail-closed safety rails
+1:11 5-step wizard, scanning & nested projects
+1:43 Review screen, treemap, selection & dry run
+2:21 Parallel cleaning & result (18.4 GiB freed)
+2:52 Global SDK caches, Xcode simulators & Docker build cache
+3:33 Custom profiles, background schedules, themes & install
+
+What Kruftle won't touch:
+- Anything tracked by git (even inside a clean command's folder)
+- Your Docker images, containers, or volumes (only runs docker builder prune)
+- Global SDK caches or Xcode DerivedData during a project scan (those live on a separate Global Caches screen with their own confirmation)
+- Symlinks, /, your home directory, or system paths
+
+Missing your stack? Tell me in the comments!
+
+--- TAGS ---
+free up disk space mac, developer disk space, delete node_modules, cargo clean, flutter clean, xcode storage, build folders, mac storage full, docker build cache, xcode simulator runtimes, open source developer tools, kruftle

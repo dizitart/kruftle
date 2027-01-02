@@ -50,8 +50,9 @@ command.
 - Unavailable Xcode simulators (runs `xcrun simctl delete unavailable`)
 - Xcode simulator runtimes unused for 90 days (runs `xcrun simctl runtime delete`) and older iOS DeviceSupport folders, next to Xcode DerivedData
 - Docker build cache (runs `docker builder prune -f`, leaves images, containers and volumes alone)
+- Local Ollama models (runs `ollama rm <name>` for each model you select, never touches the raw files under `~/.ollama/models`)
 
-and so on, for 50 toolchains in total.
+and so on, for 53 toolchains in total.
 
 ## Install
 
@@ -116,9 +117,9 @@ command.
 | **JVM & .NET** | Maven · Gradle · sbt · Clojure · .NET |
 | **Dart** | Flutter · Dart |
 | **Apple** | Xcode · Swift Package · CocoaPods |
-| **Web & scripting** | Node.js · Turborepo / Nx · Deno · PHP / Composer · Python · Ruby · Perl |
+| **Web & scripting** | Node.js · Turborepo / Nx · Deno · PHP / Composer · Python · Ruby · Perl · Pixi |
 | **Functional** | Haskell · Cabal · Erlang · Elixir · OCaml · Gleam · Elm · PureScript |
-| **Data & infra** | Julia · R · Terraform · Unity · Godot · Unreal · Jupyter · LaTeX |
+| **Data & infra** | Julia · R · Terraform · Unity · Godot · Unreal · Jupyter · LaTeX · Foundry · AWS CDK |
 
 Adding another is one file and one list entry — see
 [`lib/src/core/registry/`](lib/src/core/registry/). If your stack is missing,
